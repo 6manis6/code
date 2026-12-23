@@ -4,6 +4,7 @@ import dbConnect from "@/lib/mongodb";
 import Order from "@/models/Order";
 import Product from "@/models/Product";
 import Bonus from "@/models/Bonus";
+import { rateLimit } from "@/lib/rateLimit";
 import { PAYMENTS, SIZES, options, photosFor } from "@/lib/shop";
 import { BONUS_RATE, SIGNUP_COOKIE, clientIp, earlierOrderFilter, emailKey, hash, phoneKey, signedUpEmail } from "@/lib/signup";
 
@@ -93,6 +94,21 @@ export async function POST(request: NextRequest) {
       );
     }
 
+    // one address only: a comma list here would mail every name on it
+    if (!emailKey(customerEmail)) {
+      return NextResponse.json(
+        { success: false, error: "Enter a valid email address" },
+        { status: 400 },
+      );
+    }
+    // these are copied into the confirmation email
+    if ([customerName, customerPhone, customerEmail, district, city, wardNumber, chowk].some((value) => value.length > 100)) {
+      return NextResponse.json(
+        { success: false, error: "One of the fields is too long" },
+        { status: 400 },
+      );
+    }
+
     const productQuantities = new Map<string, number>();
 
     for (const item of incomingItems) {
@@ -157,6 +173,9 @@ export async function POST(request: NextRequest) {
         );
       }
     }
+
+    const limited = await rateLimit(request.headers, "order", 10, 60);
+    if (limited) return limited;
 
     const decrementedProducts: Array<{ productId: string; quantity: number }> =
       [];

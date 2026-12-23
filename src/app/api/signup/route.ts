@@ -91,3 +91,10 @@ export async function POST(request: NextRequest) {
     return fail("Could not sign you up. Please try again.", 500);
   }
 }
+
+// Signing out only needs the cookie gone.
+export async function DELETE() {
+  const response = NextResponse.json({ success: true });
+  response.cookies.delete(SIGNUP_COOKIE);
+  return response;
+}

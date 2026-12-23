@@ -29,6 +29,7 @@ export default function Footer() {
           <li><Link href="/blog" className="hover:text-neutral-900">Blog</Link></li>
           <li><Link href="/about" className="hover:text-neutral-900">About</Link></li>
           <li><Link href="/contact" className="hover:text-neutral-900">Contact</Link></li>
+          <li><Link href="/policies" className="hover:text-neutral-900">Delivery, returns, privacy</Link></li>
         </ul>
         <div className="col-span-2 space-y-3 md:col-span-1">
           <p>We accept bank transfer.</p>

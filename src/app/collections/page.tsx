@@ -24,6 +24,7 @@ import ProductCard, {
 } from "@/components/ProductCard";
 import { Product } from "@/types";
 import { CATEGORIES, money } from "@/lib/shop";
+import { useCustom } from "@/lib/useCustom";
 
 const PAGE = 25;
 
@@ -38,12 +39,13 @@ const ICONS: Record<string, React.ElementType> = {
 
 // "Make your own" cards, listed first in their category.
 const CUSTOM = [
-  { category: "mugs", name: "Create your own design mug", href: "/design?type=mug", image: "/shop/mug-blank.jpg", price: money(250), printAt: "left-[59%] top-[54%] text-neutral-900" },
-  { category: "clothing", name: "Create your own design T-shirt", href: "/design", image: "/shop/tee-blank.svg", price: "Price on request", printAt: "left-1/2 top-[48%] text-white" },
+  { category: "mugs", name: "Create your own design mug", href: "/design?type=mug", key: "mug" as const, printAt: "left-[59%] top-[54%] text-neutral-900" },
+  { category: "clothing", name: "Create your own design T-shirt", href: "/design", key: "tee" as const, printAt: "left-1/2 top-[48%] text-white" },
 ];
 
 function CollectionsContent() {
   const router = useRouter();
+  const settings = useCustom();
   const category = useSearchParams().get("category") || "";
   const [products, setProducts] = useState<Product[] | null>(null);
   const [failed, setFailed] = useState(false);
@@ -76,7 +78,7 @@ function CollectionsContent() {
     matches.sort((a, b) => (a.price - b.price) * (sort === "low" ? 1 : -1));
   }
   const custom = CUSTOM.filter(
-    (c) => (!category || c.category === category) && c.name.toLowerCase().includes(words),
+    (c) => settings[c.key].enabled && (!category || c.category === category) && c.name.toLowerCase().includes(words),
   );
   const total = matches.length + custom.length;
   const title = CATEGORIES.find((c) => c.id === category)?.label || "Shop all";
@@ -168,11 +170,11 @@ function CollectionsContent() {
                   key={c.name}
                   href={c.href}
                   title={c.name}
-                  price={c.price}
+                  price={settings[c.key].price ? money(settings[c.key].price) : "Price on request"}
                   picture={
                     <>
                       {/* eslint-disable-next-line @next/next/no-img-element */}
-                      <img src={c.image} alt="" className="h-full w-full object-cover" />
+                      <img loading="lazy" decoding="async" src={settings[c.key].image} alt="" className="h-full w-full object-cover" />
                       <span aria-hidden className={`absolute flex h-14 w-14 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-lg border-2 border-dashed border-current ${c.printAt}`}>
                         <LuImagePlus className="h-6 w-6" />
                       </span>

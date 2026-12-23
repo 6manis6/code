@@ -24,8 +24,14 @@ const OrderItemSchema = new Schema({
   },
 });
 
+// A sale typed in from WhatsApp has only a name and phone for certain.
+function fromSite(this: { source?: string }) {
+  return this.source !== "whatsapp";
+}
+
 const OrderSchema = new Schema(
   {
+    source: { type: String, enum: ["web", "whatsapp"], default: "web" },
     customerName: {
       type: String,
       required: true,
@@ -36,23 +42,23 @@ const OrderSchema = new Schema(
     },
     customerEmail: {
       type: String,
-      required: true,
+      required: fromSite,
     },
     district: {
       type: String,
-      required: true,
+      required: fromSite,
     },
     city: {
       type: String,
-      required: true,
+      required: fromSite,
     },
     wardNumber: {
       type: String,
-      required: true,
+      required: fromSite,
     },
     chowk: {
       type: String,
-      required: true,
+      required: fromSite,
     },
     items: [OrderItemSchema],
     payment: {

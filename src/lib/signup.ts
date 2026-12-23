@@ -14,7 +14,7 @@ export function hash(value: string) {
 }
 
 export function emailKey(email: unknown): string | null {
-  const match = String(email ?? "").trim().toLowerCase().match(/^([^\s@]+)@([^\s@]+\.[^\s@]+)$/);
+  const match = String(email ?? "").trim().toLowerCase().match(/^([^\s@,;:<>()"]+)@([^\s@,;:<>()"]+\.[^\s@,;:<>()"]+)$/);
   if (!match) return null;
   let [, local, domain] = match;
   local = local.split("+")[0];
@@ -33,15 +33,20 @@ export function phoneKey(phone: unknown): string | null {
 
 const escapeRegex = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
-// Orders store what the customer typed, so match every way of writing the same email or phone.
-export function earlierOrderFilter(email: string, phone: string) {
+// Orders store what the customer typed, so match every way of writing the same email.
+// shortcut: "+tag" is ignored for every domain; limit it to known providers if one ever gives "a+x" its own mailbox.
+export function emailFilter(email: string) {
   const [local, domain] = email.split("@");
   const gmail = domain === "gmail.com";
   const name = gmail ? local.split("").map(escapeRegex).join("\\.*") : escapeRegex(local);
   const host = gmail ? "(gmail|googlemail)\\.com" : escapeRegex(domain);
+  return { $regex: `^\\s*${name}(\\+[^@]*)?@${host}\\s*$`, $options: "i" };
+}
+
+export function earlierOrderFilter(email: string, phone: string) {
   return {
     $or: [
-      { customerEmail: { $regex: `^\\s*${name}(\\+[^@]*)?@${host}\\s*$`, $options: "i" } },
+      { customerEmail: emailFilter(email) },
       { customerPhone: { $regex: `${phone.split("").join("\\D*")}\\D*$` } },
     ],
   };

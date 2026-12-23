@@ -4,10 +4,11 @@ import { useState } from "react";
 import axios from "axios";
 import toast from "react-hot-toast";
 import { ProductColor } from "@/types";
+import { shrinkPhoto } from "@/lib/shrink";
 
 export async function uploadImage(file: File): Promise<string> {
   const form = new FormData();
-  form.append("image", file);
+  form.append("image", await shrinkPhoto(file));
   const res = await axios.post("/api/upload", form);
   return res.data.data.url;
 }

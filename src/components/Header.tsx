@@ -17,7 +17,7 @@ export default function Header() {
         <div className="flex flex-wrap items-center gap-x-3 gap-y-2 px-4 md:gap-x-8 lg:px-14 py-3">
           <Link href="/" className="flex items-center gap-2 text-xl font-bold uppercase">
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src="/kc.png" alt="" className="h-10 w-10 rounded-full object-cover" />
+            <img src="/kc-small.png" alt="" className="h-10 w-10 rounded-full object-cover" />
             kurama.
           </Link>
           <nav
@@ -38,6 +38,9 @@ export default function Header() {
             className="ml-auto inline-flex items-center gap-2 rounded-lg bg-neutral-900 px-3 py-2.5 text-[13px] font-semibold whitespace-nowrap text-white hover:bg-primary hover:text-neutral-900 sm:px-4"
           >
             <LuPenLine aria-hidden /> Design your own
+          </Link>
+          <Link href="/account" className="text-[13px] uppercase tracking-wide whitespace-nowrap">
+            Account
           </Link>
           <Link href="/cart" aria-label={`Bag, ${getTotalItems()} items`} className="relative p-2 hover:text-primary">
             <LuShoppingBag className="h-[22px] w-[22px]" />

@@ -1,5 +1,6 @@
 "use client";
 
+import Skeleton from "@/components/Skeleton";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import axios from "axios";
@@ -62,7 +63,7 @@ export default function AdminOrders() {
   };
 
   if (loading) {
-    return <p className="py-24 text-center text-neutral-500">Loading…</p>;
+    return <Skeleton />;
   }
 
   const shown = orders.filter((o) => filter === "all" || o.status === filter);
@@ -95,10 +96,10 @@ export default function AdminOrders() {
               <div className="min-w-0 break-words">
                 <p className="text-base font-semibold">{order.customerName}</p>
                 <p className="text-neutral-500">
-                  {order.customerPhone} · {order.customerEmail}
+                  {[order.customerPhone, order.customerEmail].filter(Boolean).join(" · ")}
                 </p>
                 <p className="text-neutral-500">
-                  {order.chowk}, Ward {order.wardNumber}, {order.city}, {order.district}
+                  {[order.chowk, order.wardNumber && `Ward ${order.wardNumber}`, order.city, order.district].filter(Boolean).join(", ")}
                 </p>
               </div>
               <div className="whitespace-nowrap text-right">

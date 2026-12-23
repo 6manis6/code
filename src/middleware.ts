@@ -4,10 +4,11 @@ import { SESSION_COOKIE, isValidSession } from "@/lib/auth";
 // Every API call needs an admin session unless it is listed here, so new routes start out private.
 const PUBLIC_API: Array<[string[], RegExp]> = [
   [["GET"], /^\/api\/products(\/[^/]+)?$/],
-  [["GET"], /^\/api\/banner$/],
+  [["GET"], /^\/api\/(banner|settings|my-orders)$/], // my-orders checks its own cookie
   [["POST"], /^\/api\/(orders|contact)$/],
+  [["GET", "POST"], /^\/api\/reviews$/], // posting checks the customer cookie
   [["POST", "DELETE"], /^\/api\/admin\/login$/],
-  [["GET", "POST"], /^\/api\/signup$/],
+  [["GET", "POST", "DELETE"], /^\/api\/signup$/],
 ];
 
 export async function middleware(request: NextRequest) {

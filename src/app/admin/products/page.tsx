@@ -1,5 +1,6 @@
 "use client";
 
+import Skeleton from "@/components/Skeleton";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
@@ -200,36 +201,32 @@ export default function AdminProducts() {
   };
 
   if (loading) {
-    return (
-      <div className="flex items-center justify-center h-64">
-        <p className="text-lg dark:text-white">Loading…</p>
-      </div>
-    );
+    return <Skeleton />;
   }
 
   return (
     <div>
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-6 sm:mb-8">
-        <h1 className="text-2xl sm:text-3xl font-display tracking-widest font-bold dark:text-white">
-          PRODUCTS
+        <h1 className="text-2xl sm:text-3xl font-bold">
+          Products
         </h1>
         <Link
           href="/admin/add-product"
-          className="btn-primary inline-flex w-full sm:w-auto justify-center items-center gap-2"
+          className="bg-neutral-900 text-white px-5 py-2 font-semibold hover:bg-neutral-700 inline-flex w-full sm:w-auto justify-center items-center gap-2"
         >
           <FiPlus /> Add Product
         </Link>
       </div>
 
       {products.length === 0 ? (
-        <div className="bg-white dark:bg-dark-card rounded-xl shadow p-16 text-center">
-          <FiPackage className="w-16 h-16 text-gray-300 dark:text-gray-600 mx-auto mb-4" />
-          <p className="text-gray-500 dark:text-gray-400 text-lg">
+        <div className="bg-white border border-neutral-200 p-16 text-center">
+          <FiPackage className="w-16 h-16 text-gray-300 mx-auto mb-4" />
+          <p className="text-gray-500 text-lg">
             No products yet.
           </p>
           <Link
             href="/admin/add-product"
-            className="btn-primary inline-flex items-center gap-2 mt-6"
+            className="bg-neutral-900 text-white px-5 py-2 font-semibold hover:bg-neutral-700 inline-flex items-center gap-2 mt-6"
           >
             <FiPlus /> Add your first product
           </Link>
@@ -240,7 +237,7 @@ export default function AdminProducts() {
             {products.map((product) => (
               <div
                 key={product._id}
-                className="bg-white dark:bg-dark-card rounded-xl shadow p-4"
+                className="bg-white border border-neutral-200 p-4"
               >
                 <div className="flex items-start gap-3">
                   {product.image && (
@@ -248,22 +245,22 @@ export default function AdminProducts() {
                     <img
                       src={product.image}
                       alt={product.name}
-                      className="h-14 w-14 rounded-lg object-cover flex-shrink-0"
+                      className="h-14 w-14 object-cover flex-shrink-0"
                     />
                   )}
                   <div className="min-w-0 flex-1">
-                    <p className="font-semibold dark:text-white truncate">
+                    <p className="font-semibold truncate">
                       {product.name}
                     </p>
-                    <p className="text-xs capitalize text-gray-500 dark:text-gray-400 mt-0.5">
+                    <p className="text-xs capitalize text-gray-500 mt-0.5">
                       {product.category}
                     </p>
                     <div className="mt-1">
-                      <span className="font-semibold text-primary">
+                      <span className="font-semibold text-neutral-900">
                         NPR {product.price.toLocaleString("en-IN")}
                       </span>
                       {product.originalPrice > product.price && (
-                        <span className="ml-2 text-xs line-through text-gray-500 dark:text-gray-400">
+                        <span className="ml-2 text-xs line-through text-gray-500">
                           NPR {product.originalPrice.toLocaleString("en-IN")}
                         </span>
                       )}
@@ -272,10 +269,10 @@ export default function AdminProducts() {
                       <span
                         className={`inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-medium ${
                           product.stock === 0
-                            ? "bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-400"
+                            ? "bg-red-100 text-red-700"
                             : product.stock <= 5
-                              ? "bg-yellow-100 text-yellow-700 dark:bg-yellow-900/30 dark:text-yellow-400"
-                              : "bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400"
+                              ? "bg-yellow-100 text-yellow-700"
+                              : "bg-green-100 text-green-700"
                         }`}
                       >
                         {product.stock === 0
@@ -283,7 +280,7 @@ export default function AdminProducts() {
                           : `${product.stock} left`}
                       </span>
                       {product.featured && (
-                        <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-medium bg-primary/10 text-primary">
+                        <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-medium bg-neutral-900/10 text-neutral-900">
                           Featured
                         </span>
                       )}
@@ -293,13 +290,13 @@ export default function AdminProducts() {
                 <div className="flex items-center gap-3 mt-4">
                   <button
                     onClick={() => openEdit(product)}
-                    className="flex-1 flex items-center justify-center gap-1.5 text-primary border border-primary/30 rounded-lg py-2 text-sm font-medium"
+                    className="flex-1 flex items-center justify-center gap-1.5 text-neutral-900 border border-neutral-900/30 py-2 text-sm font-medium"
                   >
                     <FiEdit2 className="w-4 h-4" /> Edit
                   </button>
                   <button
                     onClick={() => handleDelete(product._id)}
-                    className="flex-1 flex items-center justify-center gap-1.5 text-red-500 border border-red-200 dark:border-red-900/40 rounded-lg py-2 text-sm font-medium"
+                    className="flex-1 flex items-center justify-center gap-1.5 text-red-500 border border-red-200 py-2 text-sm font-medium"
                   >
                     <FiTrash2 className="w-4 h-4" /> Delete
                   </button>
@@ -308,36 +305,36 @@ export default function AdminProducts() {
             ))}
           </div>
 
-          <div className="hidden md:block bg-white dark:bg-dark-card rounded-xl shadow overflow-hidden">
+          <div className="hidden md:block bg-white border border-neutral-200 overflow-hidden">
             <div className="overflow-x-auto">
               <table className="w-full">
                 <thead>
-                  <tr className="border-b dark:border-gray-700 bg-gray-50 dark:bg-gray-800">
-                    <th className="text-left px-6 py-4 text-sm font-semibold text-gray-600 dark:text-gray-300 uppercase tracking-wider">
+                  <tr className="border-b bg-gray-50">
+                    <th className="text-left px-6 py-4 text-sm font-semibold text-gray-600 uppercase tracking-wider">
                       Product
                     </th>
-                    <th className="text-left px-6 py-4 text-sm font-semibold text-gray-600 dark:text-gray-300 uppercase tracking-wider">
+                    <th className="text-left px-6 py-4 text-sm font-semibold text-gray-600 uppercase tracking-wider">
                       Category
                     </th>
-                    <th className="text-left px-6 py-4 text-sm font-semibold text-gray-600 dark:text-gray-300 uppercase tracking-wider">
+                    <th className="text-left px-6 py-4 text-sm font-semibold text-gray-600 uppercase tracking-wider">
                       Price
                     </th>
-                    <th className="text-left px-6 py-4 text-sm font-semibold text-gray-600 dark:text-gray-300 uppercase tracking-wider">
+                    <th className="text-left px-6 py-4 text-sm font-semibold text-gray-600 uppercase tracking-wider">
                       Stock
                     </th>
-                    <th className="text-left px-6 py-4 text-sm font-semibold text-gray-600 dark:text-gray-300 uppercase tracking-wider">
+                    <th className="text-left px-6 py-4 text-sm font-semibold text-gray-600 uppercase tracking-wider">
                       Featured
                     </th>
-                    <th className="text-left px-6 py-4 text-sm font-semibold text-gray-600 dark:text-gray-300 uppercase tracking-wider">
+                    <th className="text-left px-6 py-4 text-sm font-semibold text-gray-600 uppercase tracking-wider">
                       Actions
                     </th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-gray-100 dark:divide-gray-700">
+                <tbody className="divide-y divide-gray-100">
                   {products.map((product) => (
                     <tr
                       key={product._id}
-                      className="hover:bg-gray-50 dark:hover:bg-gray-800/50 transition-colors"
+                      className="hover:bg-gray-50 transition-colors"
                     >
                       <td className="px-6 py-4">
                         <div className="flex items-center gap-3">
@@ -346,24 +343,24 @@ export default function AdminProducts() {
                             <img
                               src={product.image}
                               alt={product.name}
-                              className="h-10 w-10 rounded-lg object-cover flex-shrink-0"
+                              className="h-10 w-10 object-cover flex-shrink-0"
                             />
                           )}
-                          <span className="font-medium dark:text-white">
+                          <span className="font-medium">
                             {product.name}
                           </span>
                         </div>
                       </td>
-                      <td className="px-6 py-4 capitalize text-gray-600 dark:text-gray-300">
+                      <td className="px-6 py-4 capitalize text-gray-600">
                         {product.category}
                       </td>
-                      <td className="px-6 py-4 text-gray-600 dark:text-gray-300 font-medium">
+                      <td className="px-6 py-4 text-gray-600 font-medium">
                         <div className="flex flex-col">
-                          <span className="font-semibold text-primary">
+                          <span className="font-semibold text-neutral-900">
                             NPR {product.price.toLocaleString("en-IN")}
                           </span>
                           {product.originalPrice > product.price && (
-                            <span className="text-xs line-through text-gray-500 dark:text-gray-400">
+                            <span className="text-xs line-through text-gray-500">
                               NPR{" "}
                               {product.originalPrice.toLocaleString("en-IN")}
                             </span>
@@ -374,10 +371,10 @@ export default function AdminProducts() {
                         <span
                           className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${
                             product.stock === 0
-                              ? "bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-400"
+                              ? "bg-red-100 text-red-700"
                               : product.stock <= 5
-                                ? "bg-yellow-100 text-yellow-700 dark:bg-yellow-900/30 dark:text-yellow-400"
-                                : "bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400"
+                                ? "bg-yellow-100 text-yellow-700"
+                                : "bg-green-100 text-green-700"
                           }`}
                         >
                           {product.stock === 0
@@ -387,7 +384,7 @@ export default function AdminProducts() {
                       </td>
                       <td className="px-6 py-4">
                         {product.featured ? (
-                          <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-primary/10 text-primary">
+                          <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-neutral-900/10 text-neutral-900">
                             Featured
                           </span>
                         ) : (
@@ -398,7 +395,7 @@ export default function AdminProducts() {
                         <div className="flex items-center gap-3">
                           <button
                             onClick={() => openEdit(product)}
-                            className="flex items-center gap-1.5 text-primary hover:text-primary-dark text-sm font-medium transition-colors"
+                            className="flex items-center gap-1.5 text-neutral-900 hover:text-neutral-600 text-sm font-medium transition-colors"
                           >
                             <FiEdit2 className="w-4 h-4" /> Edit
                           </button>
@@ -422,23 +419,23 @@ export default function AdminProducts() {
       {/* ── Edit Modal ── */}
       {editProduct && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60">
-          <div className="bg-white dark:bg-dark-card rounded-2xl shadow-2xl w-full max-w-lg max-h-[92vh] overflow-y-auto">
-            <div className="flex items-center justify-between p-4 sm:p-6 border-b dark:border-gray-700">
-              <h2 className="text-xl font-bold dark:text-white">
+          <div className="bg-white border border-neutral-200 w-full max-w-lg max-h-[92vh] overflow-y-auto">
+            <div className="flex items-center justify-between p-4 sm:p-6 border-b">
+              <h2 className="text-xl font-bold">
                 Edit Product
               </h2>
               <button
                 onClick={closeEdit}
-                className="p-2 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors"
+                className="p-2 hover:bg-gray-100 transition-colors"
               >
-                <FiX className="w-5 h-5 dark:text-white" />
+                <FiX className="w-5 h-5" />
               </button>
             </div>
 
             <form onSubmit={handleEditSubmit} className="p-4 sm:p-6 space-y-4">
               {/* Image */}
               <div>
-                <label className="block text-sm font-medium mb-2 dark:text-gray-300">
+                <label className="block text-sm font-medium mb-2">
                   Image
                 </label>
                 <div className="flex items-center gap-4">
@@ -447,10 +444,10 @@ export default function AdminProducts() {
                     <img
                       src={imagePreview}
                       alt="preview"
-                      className="h-16 w-16 object-cover rounded-lg flex-shrink-0"
+                      className="h-16 w-16 object-cover flex-shrink-0"
                     />
                   )}
-                  <label className="flex items-center gap-2 cursor-pointer px-4 py-2 border-2 border-dashed rounded-lg hover:border-primary transition-colors dark:border-gray-600 dark:text-gray-300">
+                  <label className="flex items-center gap-2 cursor-pointer px-4 py-2 border-2 border-dashed hover:border-neutral-900 transition-colors">
                     <FiUpload className="w-4 h-4" />
                     <span className="text-sm">Change image</span>
                     <input
@@ -467,7 +464,7 @@ export default function AdminProducts() {
 
               {/* Name */}
               <div>
-                <label className="block text-sm font-medium mb-1 dark:text-gray-300">
+                <label className="block text-sm font-medium mb-1">
                   Name
                 </label>
                 <input
@@ -476,13 +473,13 @@ export default function AdminProducts() {
                   value={editForm.name}
                   onChange={handleEditChange}
                   required
-                  className="w-full px-4 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary dark:bg-gray-700 dark:border-gray-600 dark:text-white"
+                  className="w-full px-4 py-2 border focus:outline-none focus:ring-2 focus:ring-neutral-900"
                 />
               </div>
 
               {/* Description */}
               <div>
-                <label className="block text-sm font-medium mb-1 dark:text-gray-300">
+                <label className="block text-sm font-medium mb-1">
                   Description
                 </label>
                 <textarea
@@ -491,14 +488,14 @@ export default function AdminProducts() {
                   onChange={handleEditChange}
                   rows={3}
                   required
-                  className="w-full px-4 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary dark:bg-gray-700 dark:border-gray-600 dark:text-white"
+                  className="w-full px-4 py-2 border focus:outline-none focus:ring-2 focus:ring-neutral-900"
                 />
               </div>
 
               {/* Original Price + Stock */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-sm font-medium mb-1 dark:text-gray-300">
+                  <label className="block text-sm font-medium mb-1">
                     Original Price (NPR)
                   </label>
                   <input
@@ -511,11 +508,11 @@ export default function AdminProducts() {
                     onWheel={preventWheelChange}
                     onKeyDown={preventArrowStep}
                     required
-                    className="w-full px-4 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary dark:bg-gray-700 dark:border-gray-600 dark:text-white"
+                    className="w-full px-4 py-2 border focus:outline-none focus:ring-2 focus:ring-neutral-900"
                   />
                 </div>
                 <div>
-                  <label className="block text-sm font-medium mb-1 dark:text-gray-300">
+                  <label className="block text-sm font-medium mb-1">
                     Stock
                   </label>
                   <input
@@ -527,14 +524,14 @@ export default function AdminProducts() {
                     onWheel={preventWheelChange}
                     onKeyDown={preventArrowStep}
                     required
-                    className="w-full px-4 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary dark:bg-gray-700 dark:border-gray-600 dark:text-white"
+                    className="w-full px-4 py-2 border focus:outline-none focus:ring-2 focus:ring-neutral-900"
                   />
                 </div>
               </div>
 
               {/* Current Price */}
               <div>
-                <label className="block text-sm font-medium mb-2 dark:text-gray-300">
+                <label className="block text-sm font-medium mb-2">
                   Current Price (NPR)
                 </label>
                 <input
@@ -546,23 +543,23 @@ export default function AdminProducts() {
                   step="0.01"
                   onWheel={preventWheelChange}
                   onKeyDown={preventArrowStep}
-                  className="w-full px-4 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary dark:bg-gray-700 dark:border-gray-600 dark:text-white"
+                  className="w-full px-4 py-2 border focus:outline-none focus:ring-2 focus:ring-neutral-900"
                   required
                 />
-                <div className="mt-3 rounded-lg border border-gray-200 dark:border-gray-700 p-3 bg-gray-50 dark:bg-gray-800/50">
-                  <p className="text-sm text-gray-600 dark:text-gray-400">
+                <div className="mt-3 border border-gray-200 p-3 bg-gray-50">
+                  <p className="text-sm text-gray-600">
                     Price Preview
                   </p>
                   <div className="flex items-baseline gap-3">
-                    <span className="text-2xl font-bold text-primary">
+                    <span className="text-2xl font-bold text-neutral-900">
                       NPR {editCurrentPrice.toLocaleString("en-IN")}
                     </span>
                     {editOriginalPrice > editCurrentPrice && (
-                      <span className="text-sm line-through text-gray-500 dark:text-gray-400">
+                      <span className="text-sm line-through text-gray-500">
                         NPR {editOriginalPrice.toLocaleString("en-IN")}
                       </span>
                     )}
-                    <span className="text-sm font-semibold text-primary">
+                    <span className="text-sm font-semibold text-neutral-900">
                       {editDiscountPercent}% OFF
                     </span>
                   </div>
@@ -571,14 +568,14 @@ export default function AdminProducts() {
 
               {/* Category */}
               <div>
-                <label className="block text-sm font-medium mb-1 dark:text-gray-300">
+                <label className="block text-sm font-medium mb-1">
                   Category
                 </label>
                 <select
                   name="category"
                   value={editForm.category}
                   onChange={handleEditChange}
-                  className="w-full px-4 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary dark:bg-gray-700 dark:border-gray-600 dark:text-white"
+                  className="w-full px-4 py-2 border focus:outline-none focus:ring-2 focus:ring-neutral-900"
                 >
                   {CATEGORIES.map((c) => (
                     <option key={c} value={c} className="capitalize">
@@ -596,11 +593,11 @@ export default function AdminProducts() {
                   name="featured"
                   checked={editForm.featured}
                   onChange={handleEditChange}
-                  className="w-4 h-4 accent-primary"
+                  className="w-4 h-4 accent-neutral-900"
                 />
                 <label
                   htmlFor="featured"
-                  className="text-sm font-medium dark:text-gray-300"
+                  className="text-sm font-medium"
                 >
                   Mark as Featured
                 </label>
@@ -611,14 +608,14 @@ export default function AdminProducts() {
                 <button
                   type="button"
                   onClick={closeEdit}
-                  className="flex-1 px-4 py-2 border rounded-lg text-sm font-medium dark:border-gray-600 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors"
+                  className="flex-1 px-4 py-2 border text-sm font-medium hover:bg-gray-50 transition-colors"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={saving}
-                  className="flex-1 bg-primary hover:bg-primary-dark text-white px-4 py-2 rounded-lg text-sm font-medium transition-colors disabled:opacity-60"
+                  className="flex-1 bg-neutral-900 hover:bg-neutral-700 text-white px-4 py-2 text-sm font-medium transition-colors disabled:opacity-60"
                 >
                   {saving ? "Saving…" : "Save Changes"}
                 </button>

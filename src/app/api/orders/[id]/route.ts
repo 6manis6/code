@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import dbConnect from "@/lib/mongodb";
 import Order from "@/models/Order";
 import { returnStock, takeStock } from "@/lib/stock";
+import { notifyStatus } from "@/lib/notify";
 
 export async function DELETE(
   _request: NextRequest,
@@ -72,12 +73,12 @@ export async function PATCH(
       }
     }
 
-    const order = await Order.findByIdAndUpdate(params.id, changes, {
-      new: true,
-      runValidators: true,
-    });
+    // the old copy comes back from the same write, so two clicks send one email
+    const before = await Order.findByIdAndUpdate(params.id, changes, { runValidators: true });
+    const order = before && (await Order.findById(params.id));
 
     if (!order) return fail("Order not found", 404);
+    if (order.status !== before.status) await notifyStatus(order);
     return NextResponse.json({ success: true, data: order });
   } catch {
     return fail("Failed to update order", 500);

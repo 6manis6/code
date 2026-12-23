@@ -128,20 +128,20 @@ export default function AddProduct() {
       <div className="mb-6">
         <Link
           href="/admin/products"
-          className="flex items-center gap-2 text-primary hover:text-primary-dark font-medium"
+          className="flex items-center gap-2 text-neutral-900 hover:text-neutral-600 font-medium"
         >
           <FiArrowLeft /> Back to Products
         </Link>
       </div>
 
-      <div className="bg-white dark:bg-dark-card p-4 sm:p-8 rounded-xl shadow">
-        <h1 className="text-2xl sm:text-3xl font-display tracking-widest font-bold mb-6 dark:text-white">
-          ADD PRODUCT
+      <div className="bg-white p-4 sm:p-8 border border-neutral-200">
+        <h1 className="text-2xl sm:text-3xl font-bold mb-6">
+          Add product
         </h1>
 
         <form onSubmit={handleSubmit} className="space-y-4">
           <div>
-            <label className="block text-sm font-medium mb-2 dark:text-gray-300">
+            <label className="block text-sm font-medium mb-2">
               Product Name
             </label>
             <input
@@ -150,13 +150,13 @@ export default function AddProduct() {
               onChange={(e) =>
                 setFormData({ ...formData, name: e.target.value })
               }
-              className="w-full px-4 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary dark:bg-gray-700 dark:border-gray-600 dark:text-white"
+              className="w-full px-4 py-2 border focus:outline-none focus:ring-2 focus:ring-neutral-900"
               required
             />
           </div>
 
           <div>
-            <label className="block text-sm font-medium mb-2 dark:text-gray-300">
+            <label className="block text-sm font-medium mb-2">
               Description
             </label>
             <textarea
@@ -164,7 +164,7 @@ export default function AddProduct() {
               onChange={(e) =>
                 setFormData({ ...formData, description: e.target.value })
               }
-              className="w-full px-4 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary dark:bg-gray-700 dark:border-gray-600 dark:text-white"
+              className="w-full px-4 py-2 border focus:outline-none focus:ring-2 focus:ring-neutral-900"
               rows={4}
               required
             />
@@ -172,7 +172,7 @@ export default function AddProduct() {
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
-              <label className="block text-sm font-medium mb-2 dark:text-gray-300">
+              <label className="block text-sm font-medium mb-2">
                 Original Price (NPR)
               </label>
               <input
@@ -184,13 +184,13 @@ export default function AddProduct() {
                 onChange={handleInputChange}
                 onWheel={preventWheelChange}
                 onKeyDown={preventArrowStep}
-                className="w-full px-4 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary dark:bg-gray-700 dark:border-gray-600 dark:text-white"
+                className="w-full px-4 py-2 border focus:outline-none focus:ring-2 focus:ring-neutral-900"
                 required
               />
             </div>
 
             <div>
-              <label className="block text-sm font-medium mb-2 dark:text-gray-300">
+              <label className="block text-sm font-medium mb-2">
                 Stock
               </label>
               <input
@@ -202,14 +202,14 @@ export default function AddProduct() {
                 min="0"
                 onWheel={preventWheelChange}
                 onKeyDown={preventArrowStep}
-                className="w-full px-4 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary dark:bg-gray-700 dark:border-gray-600 dark:text-white"
+                className="w-full px-4 py-2 border focus:outline-none focus:ring-2 focus:ring-neutral-900"
                 required
               />
             </div>
           </div>
 
           <div>
-            <label className="block text-sm font-medium mb-2 dark:text-gray-300">
+            <label className="block text-sm font-medium mb-2">
               Current Price (NPR)
             </label>
             <input
@@ -221,23 +221,23 @@ export default function AddProduct() {
               onChange={handleInputChange}
               onWheel={preventWheelChange}
               onKeyDown={preventArrowStep}
-              className="w-full px-4 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary dark:bg-gray-700 dark:border-gray-600 dark:text-white"
+              className="w-full px-4 py-2 border focus:outline-none focus:ring-2 focus:ring-neutral-900"
               required
             />
-            <div className="mt-3 rounded-lg border border-gray-200 dark:border-gray-700 p-3 bg-gray-50 dark:bg-gray-800/50">
-              <p className="text-sm text-gray-600 dark:text-gray-400">
+            <div className="mt-3 border border-gray-200 p-3 bg-gray-50">
+              <p className="text-sm text-gray-600">
                 Price Preview
               </p>
               <div className="flex items-baseline gap-3">
-                <span className="text-2xl font-bold text-primary">
+                <span className="text-2xl font-bold text-neutral-900">
                   NPR {currentPriceValue.toLocaleString("en-IN")}
                 </span>
                 {originalPriceValue > currentPriceValue && (
-                  <span className="text-sm line-through text-gray-500 dark:text-gray-400">
+                  <span className="text-sm line-through text-gray-500">
                     NPR {originalPriceValue.toLocaleString("en-IN")}
                   </span>
                 )}
-                <span className="text-sm font-semibold text-primary">
+                <span className="text-sm font-semibold text-neutral-900">
                   {discountPercent}% OFF
                 </span>
               </div>
@@ -245,7 +245,7 @@ export default function AddProduct() {
           </div>
 
           <div>
-            <label className="block text-sm font-medium mb-2 dark:text-gray-300">
+            <label className="block text-sm font-medium mb-2">
               Category
             </label>
             <select
@@ -253,7 +253,7 @@ export default function AddProduct() {
               onChange={(e) =>
                 setFormData({ ...formData, category: e.target.value })
               }
-              className="w-full px-4 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary dark:bg-gray-700 dark:border-gray-600 dark:text-white"
+              className="w-full px-4 py-2 border focus:outline-none focus:ring-2 focus:ring-neutral-900"
             >
               <option value="figures">Figures</option>
               <option value="clothing">Clothing</option>
@@ -273,17 +273,17 @@ export default function AddProduct() {
                 }
                 className="w-4 h-4"
               />
-              <span className="text-sm font-medium dark:text-gray-300">
+              <span className="text-sm font-medium">
                 Featured Product
               </span>
             </label>
           </div>
 
           <div>
-            <label className="block text-sm font-medium mb-2 dark:text-gray-300">
+            <label className="block text-sm font-medium mb-2">
               Product Image
             </label>
-            <div className="border-2 border-dashed border-gray-300 dark:border-gray-600 rounded-lg p-6 text-center">
+            <div className="border-2 border-dashed border-gray-300 p-6 text-center">
               {imagePreview ? (
                 <div>
                   <img
@@ -305,7 +305,7 @@ export default function AddProduct() {
               ) : (
                 <div>
                   <FiUpload className="mx-auto text-4xl text-gray-400 mb-2" />
-                  <p className="text-gray-600 dark:text-gray-400 mb-2">
+                  <p className="text-gray-600 mb-2">
                     Click to upload image
                   </p>
                   <input
@@ -317,7 +317,7 @@ export default function AddProduct() {
                   />
                   <label
                     htmlFor="image-upload"
-                    className="cursor-pointer bg-primary hover:bg-primary-dark text-white px-4 py-2 rounded-lg inline-block transition-colors"
+                    className="cursor-pointer bg-neutral-900 hover:bg-neutral-700 text-white px-4 py-2 inline-block transition-colors"
                   >
                     Choose File
                   </label>
@@ -331,7 +331,7 @@ export default function AddProduct() {
           <button
             type="submit"
             disabled={loading}
-            className="w-full btn-primary py-3 disabled:opacity-50"
+            className="w-full bg-neutral-900 text-white px-5 py-2 font-semibold hover:bg-neutral-700 py-3 disabled:opacity-50"
           >
             {loading ? "Adding Product..." : "Add Product"}
           </button>

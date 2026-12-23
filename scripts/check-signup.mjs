@@ -110,8 +110,52 @@ assert.equal((await colored("Blue")).status, 400, "unknown colour");
 const red = (await colored("Red")).data.items[0];
 assert.deepEqual([red.productName, red.productImage], ["Check tee (Red, M)", "/red.jpg"]);
 
+// my orders: only the signed-in email's, without the private note
+const mine = async (cookie) => call("/api/my-orders", { method: "GET", cookie });
+assert.equal((await mine()).status, 401);
+const own = await mine(first);
+assert.equal(own.data.length, 2, "both orders, found under the dotted and +tag spellings");
+assert.ok(own.data.every((x) => x.note === undefined && x.customerPhone === undefined));
+
+// a WhatsApp sale typed by admin takes stock, and needs the login
+const sale = { customerName: "W", customerPhone: "9800000000", items: [{ productId: product._id, quantity: 2 }], total: 1500, paid: true };
+assert.equal((await call("/api/orders/manual", { body: sale })).status, 401);
+const had = await stock();
+const typed = await call("/api/orders/manual", { cookie: admin, body: sale });
+assert.deepEqual([typed.status, typed.data.totalAmount, await stock()], [201, 1500, had - 2]);
+assert.equal((await call("/api/orders/manual", { cookie: admin, body: { ...sale, items: [{ productId: product._id, quantity: 9999 }] } })).status, 409);
+
+// custom printing settings: public to read, admin to change
+const custom = (await call("/api/settings", { method: "GET" })).data;
+assert.equal(custom.mug.price, 250);
+assert.equal((await call("/api/settings", { method: "PUT", body: custom })).status, 401);
+assert.equal((await call("/api/settings", { method: "PUT", cookie: admin, body: { ...custom, mug: { ...custom.mug, price: -1 } } })).status, 400);
+assert.equal((await call("/api/settings", { method: "PUT", cookie: admin, body: { ...custom, mug: { ...custom.mug, price: 300 } } })).status, 200);
+assert.equal((await call("/api/settings", { method: "GET" })).data.mug.price, 300);
+
+// admin can save banners on a built site, and the shop sees the change
+assert.equal((await call("/api/banner", { method: "PUT", cookie: admin, body: { intervalMs: 5000, slides: [{ imageUrl: "/shop/mugs.jpg", badgeText: "NEW YEAR", title: "Photo mugs", titleHighlight: "", subtitle: "Order by 28 December", buttonText: "Order now", buttonLink: "/design?type=mug" }] } })).status, 200);
+assert.equal((await call("/api/banner", { method: "GET" })).data.slides[0].title, "Photo mugs");
+
+// reviews: signed in, delivered, once each, hidden until approved
+const review = (cookie) => call("/api/reviews", { cookie, body: { productId: product._id, name: "Ram", rating: 5, text: "Good" } });
+const listed = async () => (await call(`/api/reviews?product=${product._id}`, { method: "GET" })).data;
+assert.equal((await review()).status, 401);
+assert.equal((await review(first)).status, 403, "not delivered yet");
+mail = "";
+await patch(both[0]._id, { status: "completed" });
+assert.match(mail, /marked as delivered/);
+assert.equal((await review(first)).status, 201);
+assert.equal((await review(first)).status, 409);
+assert.deepEqual(await listed(), []);
+assert.equal((await call("/api/admin/reviews", { method: "GET" })).status, 401);
+const waiting = (await call("/api/admin/reviews", { method: "GET", cookie: admin })).data[0];
+await call("/api/admin/reviews", { method: "PATCH", cookie: admin, body: { id: waiting._id, approved: true } });
+const shown = await listed();
+assert.deepEqual([shown.length, shown[0].email], [1, undefined], "approved, without the email");
+
 // resend too soon
 assert.equal((await call("/api/signup", { body: { email: `g${run}@x.co` }, ip: ip(8) })).status, 429);
 
 smtp.close();
-console.log("admin lock, signup bonus, stock and colours: all checks passed");
+console.log("admin lock, signup bonus, stock, colours, my orders, WhatsApp sales, settings, reviews and status email: all checks passed");

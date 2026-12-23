@@ -8,13 +8,16 @@ import toast from "react-hot-toast";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import ProductCard from "@/components/ProductCard";
+import Reviews from "@/components/Reviews";
 import { Product } from "@/types";
 import { useCart } from "@/contexts/CartContext";
+import { useCustom } from "@/lib/useCustom";
 import { CATEGORIES, SIZES, money, options, photosFor, whatsappLink } from "@/lib/shop";
 
 export default function ProductDetailPage() {
   const { id } = useParams();
   const router = useRouter();
+  const custom = useCustom();
   const { addToCart } = useCart();
   const [product, setProduct] = useState<Product | null>(null);
   const [related, setRelated] = useState<Product[]>([]);
@@ -99,7 +102,7 @@ export default function ProductDetailPage() {
                   {photos.map((src, i) => (
                     <button key={src + i} type="button" onClick={() => setPhoto(i)} aria-label={`Photo ${i + 1}`} aria-pressed={photo === i} className="h-16 w-16 shrink-0 border-2 border-transparent aria-pressed:border-neutral-900">
                       {/* eslint-disable-next-line @next/next/no-img-element */}
-                      <img src={src} alt="" className="h-full w-full object-cover" />
+                      <img loading="lazy" decoding="async" src={src} alt="" className="h-full w-full object-cover" />
                     </button>
                   ))}
                 </div>
@@ -116,7 +119,7 @@ export default function ProductDetailPage() {
                   <s className="ml-3 text-neutral-500">{money(product.originalPrice)}</s>
                 )}
               </p>
-              {(needsSize || product.category === "mugs") && (
+              {((needsSize && custom.tee.enabled) || (product.category === "mugs" && custom.mug.enabled)) && (
                 <Link href={needsSize ? "/design" : "/design?type=mug"} className="flex min-h-[52px] items-center justify-center border-2 border-neutral-900 px-4 font-bold hover:bg-neutral-900 hover:text-white">
                   Create your own design {needsSize ? "T-shirt" : "mug"}
                 </Link>
@@ -212,6 +215,8 @@ export default function ProductDetailPage() {
             </div>
           </div>
         )}
+
+        {product && <Reviews key={product._id} productId={product._id} />}
 
         {related.length > 0 && (
           <section className="pt-24">

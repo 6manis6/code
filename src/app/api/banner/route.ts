@@ -12,6 +12,9 @@ const DEFAULT_SLIDE = {
   buttonLink: "#",
 };
 
+// without this the build freezes the route: stale banners, and every save answered 405
+export const dynamic = "force-dynamic";
+
 // GET — return the banner config.
 // Handles migration from the old single-field format automatically.
 export async function GET() {

@@ -6,6 +6,7 @@ import Link from "next/link";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import { SIZES, money, whatsappLink } from "@/lib/shop";
+import { useCustom } from "@/lib/useCustom";
 
 const COLORS: Record<string, string> = {
   Black: "#161616",
@@ -13,7 +14,6 @@ const COLORS: Record<string, string> = {
   Red: "#a32020",
   Navy: "#1c2a4a",
 };
-const MUG_PRICE = 250;
 const SHIRT =
   "M148 48C165 76 235 76 252 48L300 66C322 75 336 92 344 116L372 188 316 210 298 172C296 230 298 300 302 356 240 367 160 367 98 356 102 300 104 230 102 172L84 210 28 188 56 116C64 92 78 75 100 66Z";
 const OPTION =
@@ -42,6 +42,7 @@ function Choice({ legend, values, value, onChange }: {
 // The design stays in the browser for preview only; the customer sends the file in the WhatsApp chat.
 function Designer() {
   const tee = useSearchParams().get("type") !== "mug";
+  const { enabled, price } = useCustom()[tee ? "tee" : "mug"];
   const [color, setColor] = useState("Black");
   const [side, setSide] = useState("Front");
   const [size, setSize] = useState("");
@@ -71,8 +72,8 @@ function Designer() {
       whatsappLink([
         "Hi Kurama, I want a custom order:",
         tee
-          ? `- DTF T-shirt: ${color}, size ${size}, ${side.toLowerCase()} print x ${quantity}`
-          : `- Mug x ${quantity}: ${money(MUG_PRICE * quantity)}`,
+          ? `- DTF T-shirt: ${color}, size ${size}, ${side.toLowerCase()} print x ${quantity}${price ? `: ${money(price * quantity)}` : ""}`
+          : `- Mug x ${quantity}${price ? `: ${money(price * quantity)}` : ""}`,
         ...(text.trim() ? [`Text: ${text.trim()}`] : []),
         ...(art.url ? [`I will send my design (${art.name}) in this chat.`] : []),
       ]),
@@ -103,8 +104,9 @@ function Designer() {
       <div className="relative grid aspect-square place-items-center overflow-hidden bg-neutral-100 [container-type:inline-size] md:sticky md:top-24">
         {tee ? (
           <svg viewBox="0 0 400 400" aria-hidden className="h-[94%] w-[94%] drop-shadow-lg">
-            <path d={SHIRT} fill={COLORS[color]} />
-            <path d="M148 48c17 30 87 30 104 0" fill="none" stroke="#888" />
+            {/* the back has a much shallower neckline */}
+            <path d={side === "Back" ? SHIRT.replace("C165 76 235 76", "C165 58 235 58") : SHIRT} fill={COLORS[color]} />
+            <path d={side === "Back" ? "M148 48c17 10 87 10 104 0" : "M148 48c17 30 87 30 104 0"} fill="none" stroke="#888" />
           </svg>
         ) : (
           // eslint-disable-next-line @next/next/no-img-element
@@ -122,7 +124,7 @@ function Designer() {
         <Link href={`/collections?category=${tee ? "clothing" : "mugs"}`} className="underline underline-offset-4">
           Or choose a ready-made design
         </Link>
-        <p className="text-lg">{tee ? "Price on request" : money(MUG_PRICE)}</p>
+        <p className="text-lg">{!enabled ? "Not available right now" : price ? money(price) : "Price on request"}</p>
 
         {tee && (
           <>
@@ -153,7 +155,7 @@ function Designer() {
         </div>
 
         <p role="alert" className="text-sm text-red-700 empty:hidden">{error}</p>
-        <button onClick={order} className="min-h-[56px] bg-neutral-900 font-bold text-white hover:bg-primary hover:text-neutral-900">
+        <button onClick={order} disabled={!enabled} className="disabled:opacity-40 min-h-[56px] bg-neutral-900 font-bold text-white hover:bg-primary hover:text-neutral-900">
           Order on WhatsApp
         </button>
         <p className="text-sm text-neutral-500">

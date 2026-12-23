@@ -14,7 +14,7 @@ export default function SignupPopup() {
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const pathname = usePathname();
-  const hidden = pathname.startsWith("/admin") || pathname === "/cart";
+  const hidden = pathname.startsWith("/admin") || pathname === "/cart" || pathname === "/account";
 
   useEffect(() => {
     if (hidden || localStorage.getItem(SEEN) || dialog.current?.open) return;
@@ -73,7 +73,7 @@ export default function SignupPopup() {
           </button>
         </div>
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src="/shop/hero.jpg" alt="" className="hidden h-full w-full object-cover md:block" />
+        <img loading="lazy" src="/shop/hero.jpg" alt="" className="hidden h-full w-full object-cover md:block" />
       </div>
       <button type="button" onClick={close} aria-label="Close" className="absolute right-3 top-3 h-9 w-9 rounded-full bg-white/90 text-2xl leading-none">
         ×

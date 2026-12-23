@@ -6,6 +6,7 @@ import {
   createSession,
   isAdminConfigured,
 } from "@/lib/auth";
+import { rateLimit } from "@/lib/rateLimit";
 
 export async function POST(request: NextRequest) {
   if (!isAdminConfigured()) {
@@ -15,10 +16,12 @@ export async function POST(request: NextRequest) {
     );
   }
 
+  const limited = await rateLimit(request.headers, "login", 10, 15);
+  if (limited) return limited;
+
   const body = await request.json().catch(() => null);
 
   if (!(await checkLogin(body?.username, body?.password))) {
-    // shortcut: a fixed delay only slows guessing; add real rate limiting if attacks show up.
     await new Promise((resolve) => setTimeout(resolve, 1000));
     return NextResponse.json(
       { success: false, error: "Invalid credentials" },
