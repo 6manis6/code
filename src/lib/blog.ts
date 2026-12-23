@@ -1,0 +1,122 @@
+// Each section is [heading, text]. A blank line in the text starts a new paragraph.
+export const POSTS = [
+  {
+    slug: "what-is-dtf-printing",
+    title: "What is DTF printing? A simple guide for Nepal",
+    description: "How DTF T-shirt printing works, when to choose it, and how to order it in Nepal.",
+    sections: [
+      ["The short answer", "DTF means direct to film. Your design is printed onto a special film first, then pressed onto the fabric with heat. It gives bright, detailed prints and works well even when you only want one shirt."],
+      ["How it works", "First, the design is printed on the film in colour, with a white layer behind it so the colours stay strong on dark cloth. A fine adhesive powder is added to the wet ink and heated until it melts.\n\nThe film is then placed on the T-shirt and pressed. When the film is peeled away, the design stays on the fabric."],
+      ["Why people choose it", "Photos, gradients and many colours can be printed in one go. There is no screen to make, so a single piece is as practical as a batch. It works on cotton, polyester and blends, on light and dark shirts."],
+      ["What to keep in mind", "A DTF print sits on top of the fabric, so you can feel it, especially when the design is large and solid. If you want a lighter feel, leave open spaces in the design instead of filling a big rectangle."],
+      ["How to order", "Open the design page, pick your shirt colour, size and print side, and upload your artwork to preview it. Then send the order on WhatsApp and attach the file in the chat. We confirm the design and delivery charge before you pay by bank transfer."],
+    ],
+  },
+  {
+    slug: "dtf-vs-screen-printing-vs-sublimation",
+    title: "DTF vs screen printing vs sublimation: which should you choose?",
+    description: "A plain comparison of three popular printing methods for T-shirts and mugs.",
+    sections: [
+      ["DTF printing", "The design is printed on film and heat pressed onto the fabric. It handles many colours, works on dark and light cloth, and suits single pieces and small batches."],
+      ["Screen printing", "Ink is pushed through a mesh screen, usually one screen for each colour. Making the screens takes time and money, so it makes most sense for large orders of a simple design with few colours."],
+      ["Sublimation", "Heat turns the ink into gas, which bonds with polyester or a polyester coating. The print has no raised feel. It does not work well on cotton or on dark fabric, which is why it is common on coated white mugs and light polyester."],
+      ["Which one for you?", "One custom T-shirt with a photo or colourful art: DTF.\n\nHundreds of shirts with a one or two colour logo: ask a screen printer to quote too.\n\nA photo on a white mug: sublimation is the usual method.\n\nThere is no single best method. It depends on the fabric, the design and how many you need."],
+    ],
+  },
+  {
+    slug: "how-to-order-custom-t-shirt-online-nepal",
+    title: "How to order a custom T-shirt online in Nepal",
+    description: "Step by step: design, preview, order on WhatsApp, pay and receive.",
+    sections: [
+      ["1. Choose your shirt", "On the design page you can choose black, white, red or navy, in sizes S to XXL, with the print on the front or the back."],
+      ["2. Add your design", "Upload a PNG, JPG or WebP image, type a name or message, or do both. Use the print size slider and check the preview. The preview is a guide, so tell us if you need an exact placement."],
+      ["3. Send it on WhatsApp", "Press Order on WhatsApp. The message is filled in with your choices. Your image is not sent automatically, so attach the file in the chat."],
+      ["4. Confirm and pay", "We confirm the design and the delivery charge first. After that you pay by bank transfer."],
+      ["5. Receive it", "We deliver all over Nepal. Send your full address, a nearby landmark and a phone number that will be answered. If you need the shirt for a fixed date, say so before you pay."],
+    ],
+  },
+  {
+    slug: "prepare-your-design-for-printing",
+    title: "How to prepare your design for T-shirt printing",
+    description: "File type, size and background tips before you send artwork for printing.",
+    sections: [
+      ["Pick the right file", "A PNG with a transparent background is best, because only your artwork is printed. A JPG has no transparency, so its background prints too, usually as a rectangle."],
+      ["Use a large image", "Send the original file. Pictures saved from social media or forwarded in chat are often shrunk and look blurry when enlarged. As a guide, a side of 2000 pixels or more is a safe starting point for a chest print."],
+      ["Keep details bold", "Very thin lines and tiny text may not print clearly or may wear off sooner. Zoom out until the design is the size of your palm. If you cannot read it, make it bigger."],
+      ["Check the colours", "Screens make colours look brighter than print can. Small differences are normal. If one colour matters, such as a team colour, tell us before printing."],
+      ["Final check", "Read every name and date twice. Ask a friend to read it too. Also make sure you have the right to use the artwork, especially logos and characters owned by others."],
+    ],
+  },
+  {
+    slug: "t-shirt-size-guide",
+    title: "T-shirt size guide: how to choose between S and XXL",
+    description: "Measure a shirt you already like and pick the right size before ordering.",
+    sections: [
+      ["Do not guess from the letter", "An M from one maker can fit like an L from another. Measurements are more reliable than letters."],
+      ["Measure a shirt you like", "Lay it flat. Measure the chest from armpit to armpit, and the length from the highest point of the shoulder to the bottom edge. Write both down."],
+      ["Ask before you order", "Send us those two numbers on WhatsApp and ask which size is closest. We offer S, M, L, XL and XXL."],
+      ["Ordering for a group", "Collect measurements or try-on sizes from everyone before ordering. Make one list with name, size and colour for each person. It prevents most mistakes."],
+      ["If you are between sizes", "Choose the larger one for a relaxed fit, and the smaller one if you like it close. Cotton can shrink a little, so cool water and air drying help keep the fit."],
+    ],
+  },
+  {
+    slug: "how-to-wash-printed-t-shirts",
+    title: "How to wash printed T-shirts so the print lasts",
+    description: "Simple washing, drying and ironing habits for DTF printed clothes.",
+    sections: [
+      ["Wait before the first wash", "Give a new print at least a day before washing it."],
+      ["Washing", "Turn the shirt inside out. Use cool water and a mild detergent. Do not use bleach, and do not scrub the print with a brush."],
+      ["Drying", "Dry it in the shade, inside out. Strong sun fades both fabric and print. Avoid a hot tumble dryer."],
+      ["Ironing", "Never put the iron directly on the print. Iron from the inside, or place a clean cloth or baking paper over the design and use low heat."],
+      ["If an edge lifts", "Do not pull at it. Send us a photo on WhatsApp and we will tell you what can be done."],
+    ],
+  },
+  {
+    slug: "custom-mug-printing-nepal",
+    title: "Custom mug printing in Nepal: price, design and ordering",
+    description: "What a custom printed mug costs at Kurama and how to get a good result.",
+    sections: [
+      ["Price", "A custom mug is NPR 250 each. The delivery charge depends on where you are, and we confirm it before you pay."],
+      ["What you can print", "A photo, a name, a short message, a logo, or a mix of these. Upload your image on the mug design page to preview it."],
+      ["Design tips", "A mug is curved, so only part of the print is visible at once. Keep faces and important words away from the edges and the handle. One clear photo usually looks better than five small ones."],
+      ["Looking after it", "Wash gently by hand with a soft sponge and avoid rough scrubbers. Hand washing keeps the print looking good for longer than a dishwasher."],
+      ["How to order", "Choose your quantity on the design page and press Order on WhatsApp. Attach your image in the chat, check the confirmation, then pay by bank transfer."],
+    ],
+  },
+  {
+    slug: "custom-mug-gift-ideas",
+    title: "Custom mug gift ideas for birthdays and events in Nepal",
+    description: "Photo, name and message ideas for family, friends and teams.",
+    sections: [
+      ["For parents", "An old family photo, or a picture from a trip, with the date underneath. Short works best: a name and one line."],
+      ["For friends", "An inside joke, a group photo, or a favourite character. Make it something only they would get."],
+      ["For Dashain, Tihar and weddings", "A greeting with the family name, a Bhai Tika photo, or the couple's names and wedding date."],
+      ["For teams, colleges and offices", "A logo with each person's name. Send one clear logo file and a checked list of names."],
+      ["Order early", "Festival and wedding seasons are busy, and delivery outside your area takes longer. Tell us the date you need the mugs before paying, so we can say whether it is possible."],
+    ],
+  },
+  {
+    slug: "custom-t-shirts-for-college-events-and-teams",
+    title: "Custom T-shirts for college events, clubs and teams",
+    description: "How to plan a group T-shirt order without missing sizes or deadlines.",
+    sections: [
+      ["Settle the design first", "Choose one person to make the final decision. Keep the front simple, such as a logo or event name, and put longer content on the back."],
+      ["Make one order list", "For each person: name to print, size, colour and whether they have paid. Share it in your group and give a last date for changes."],
+      ["Get the price early", "T-shirt prices are on request. Send us the quantity, print sides, design and city, and ask for a total including delivery before you collect money."],
+      ["Check one design proof", "Confirm spelling, logo and colours before printing starts. Changes after printing usually mean paying again."],
+      ["Plan backwards", "Start from the event date, allow time for delivery and checking, and order well before. Ask us what is realistic for your quantity."],
+    ],
+  },
+  {
+    slug: "buying-anime-figures-in-nepal",
+    title: "Buying anime figures in Nepal: what to check first",
+    description: "Questions to ask about size, material and condition before you buy a figure.",
+    sections: [
+      ["Know what you are buying", "Figures of the same character can differ a lot in size, material and finish. Ask whether it is officially licensed. A very low price for a large, detailed figure can be a sign that it is not."],
+      ["Ask for real photos", "Ask for pictures of the actual item and its box, not only the maker's promotional image. Look at the face, the paint edges and the joints."],
+      ["Check the size", "Ask for the height in centimetres and compare it with a ruler. Photos make figures look bigger than they are."],
+      ["Delivery and unboxing", "Take a video while opening the parcel. If something is broken or missing, it shows what arrived."],
+      ["Keeping it well", "Keep figures out of direct sunlight and away from heat. Dust them with a soft dry brush."],
+    ],
+  },
+];

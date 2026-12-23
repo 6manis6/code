@@ -3,25 +3,26 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import toast from "react-hot-toast";
+import axios from "axios";
 
 export default function AdminLogin() {
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
   const router = useRouter();
 
-  const handleLogin = (e: React.FormEvent) => {
+  const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
 
-    // Simple authentication (in production, use proper auth)
-    const adminUsername = process.env.NEXT_PUBLIC_ADMIN_USERNAME || "admin";
-    const adminPassword = process.env.NEXT_PUBLIC_ADMIN_PASSWORD || "admin123";
-
-    if (username === adminUsername && password === adminPassword) {
+    try {
+      await axios.post("/api/admin/login", { username, password });
+      // the pages read this flag; the real check is the server's session cookie
       localStorage.setItem("adminAuth", "true");
       toast.success("Login successful!");
       router.push("/admin/dashboard");
-    } else {
-      toast.error("Invalid credentials");
+    } catch (error) {
+      toast.error(
+        (axios.isAxiosError(error) && error.response?.data?.error) || "Login failed",
+      );
     }
   };
 

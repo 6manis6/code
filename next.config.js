@@ -4,7 +4,8 @@ const nextConfig = {
     serverComponentsExternalPackages: ["mongoose"],
   },
   images: {
-    domains: ["i.ibb.co", "ibb.co"],
+    // the site uses plain <img>; this shuts the /_next/image endpoint and its known Next 14 holes
+    unoptimized: true,
   },
 };
 

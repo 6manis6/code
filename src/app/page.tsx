@@ -1,349 +1,121 @@
 "use client";
 
-import { useEffect, useState, useRef, useCallback } from "react";
+import { useEffect, useState } from "react";
+import Link from "next/link";
 import axios from "axios";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
-import ProductCard from "@/components/ProductCard";
+import ProductCard, { ProductSkeletons } from "@/components/ProductCard";
 import { Product } from "@/types";
-import {
-  FiPlay,
-  FiChevronLeft,
-  FiChevronRight,
-  FiSearch,
-} from "react-icons/fi";
-import Link from "next/link";
 
-export const dynamic = "force-dynamic";
+const DOORS = [
+  { href: "/collections?category=clothing", title: "T-shirts", sub: "Ready-made or your own design", image: "/shop/hero.jpg" },
+  { href: "/collections?category=mugs", title: "Mugs", sub: "Ready-made or your own design", image: "/shop/mugs.jpg" },
+  { href: "/collections?category=figures", title: "Collectibles", sub: "Figures and more", image: "/shop/collectibles.jpg" },
+];
 
-interface BannerSlide {
-  imageUrl: string;
-  badgeText: string;
-  title: string;
-  titleHighlight: string;
-  subtitle: string;
-  buttonText: string;
-  buttonLink: string;
-}
-
-const DEFAULT_SLIDE: BannerSlide = {
-  imageUrl: "",
-  badgeText: "LIVE NEWS",
-  title: "BREAKING:",
-  titleHighlight: "JOURNAL WITH WITCH",
-  subtitle: "New Episodes Airing Now! Score: 8.64/10",
-  buttonText: "WATCH TRAILER",
-  buttonLink: "#",
-};
+const CTA =
+  "inline-flex min-h-[64px] w-full items-center justify-between gap-10 border px-7 text-[17px] font-bold sm:w-auto sm:min-w-[240px]";
 
 export default function Home() {
-  const [newArrivals, setNewArrivals] = useState<Product[]>([]);
-  const [allProducts, setAllProducts] = useState<Product[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [searchQuery, setSearchQuery] = useState("");
-  const [searchCategory, setSearchCategory] = useState("");
-  const [bannerSlides, setBannerSlides] = useState<BannerSlide[]>([
-    DEFAULT_SLIDE,
-  ]);
-  const [bannerIntervalMs, setBannerIntervalMs] = useState(5000);
-  const [currentSlide, setCurrentSlide] = useState(0);
-  const slideTimerRef = useRef<ReturnType<typeof setInterval> | null>(null);
-
-  const startSlideTimer = useCallback(
-    (slides: BannerSlide[], intervalMs: number) => {
-      if (slideTimerRef.current) clearInterval(slideTimerRef.current);
-      if (slides.length > 1) {
-        slideTimerRef.current = setInterval(() => {
-          setCurrentSlide((prev) => (prev + 1) % slides.length);
-        }, intervalMs);
-      }
-    },
-    [],
-  );
+  const [products, setProducts] = useState<Product[] | null>(null);
 
   useEffect(() => {
-    fetchProducts();
-    fetchBanner();
-    return () => {
-      if (slideTimerRef.current) clearInterval(slideTimerRef.current);
-    };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    axios
+      .get("/api/products")
+      .then((res) => setProducts(res.data.data.slice(0, 8)))
+      .catch(() => setProducts([]));
   }, []);
 
-  useEffect(() => {
-    startSlideTimer(bannerSlides, bannerIntervalMs);
-    return () => {
-      if (slideTimerRef.current) clearInterval(slideTimerRef.current);
-    };
-  }, [bannerSlides, bannerIntervalMs, startSlideTimer]);
-
-  const goToSlide = (idx: number) => {
-    setCurrentSlide(idx);
-    startSlideTimer(bannerSlides, bannerIntervalMs);
-  };
-  const prevSlide = () =>
-    goToSlide((currentSlide - 1 + bannerSlides.length) % bannerSlides.length);
-  const nextSlide = () => goToSlide((currentSlide + 1) % bannerSlides.length);
-
-  const fetchBanner = async () => {
-    try {
-      const res = await axios.get("/api/banner");
-      if (res.data.success) {
-        const data = res.data.data;
-        const slides: BannerSlide[] =
-          Array.isArray(data.slides) && data.slides.length > 0
-            ? data.slides
-            : [DEFAULT_SLIDE];
-        setBannerSlides(slides);
-        setBannerIntervalMs(data.intervalMs || 5000);
-      }
-    } catch (error) {
-      console.error("Failed to fetch banner:", error);
-    }
-  };
-
-  const fetchProducts = async () => {
-    try {
-      const res = await axios.get("/api/products");
-      const products = res.data.data;
-
-      setAllProducts(products);
-      setNewArrivals(products.slice(0, 8));
-    } catch (error) {
-      console.error("Failed to fetch products:", error);
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const isSearching = searchQuery.trim() !== "" || searchCategory !== "";
-  const searchResults = allProducts.filter((p) => {
-    const matchQuery =
-      !searchQuery.trim() ||
-      p.name.toLowerCase().includes(searchQuery.toLowerCase());
-    const matchCat = !searchCategory || p.category === searchCategory;
-    return matchQuery && matchCat;
-  });
-
-  const SEARCH_CATEGORIES = [
-    { value: "", label: "All" },
-    { value: "figures", label: "Figures" },
-    { value: "clothing", label: "Clothing" },
-    { value: "accessories", label: "Accessories" },
-    { value: "game", label: "Games" },
-  ];
-
   return (
-    <div className="min-h-screen flex flex-col relative">
-      {/* Background watermark */}
-      <div className="fixed inset-0 z-0 pointer-events-none flex items-center justify-center">
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img
-          src="/kc.png"
-          alt=""
-          className="w-[480px] rounded-full opacity-100 blur-[3px] select-none"
-        />
-      </div>
-
+    <div className="min-h-screen flex flex-col">
       <Header />
-
       <main className="flex-grow">
-        {/* Hero Banner — slideshow managed from Admin › Banner Slideshow Editor */}
-        <section className="relative h-[500px] bg-gradient-to-r from-gray-800 to-gray-900 overflow-hidden">
-          {/* Slides — all rendered in DOM so GIFs keep playing; only active one is visible */}
-          {bannerSlides.map((slide, idx) => (
-            <div
-              key={idx}
-              className={`absolute inset-0 transition-opacity duration-700 ease-in-out ${
-                idx === currentSlide
-                  ? "opacity-100 z-10"
-                  : "opacity-0 z-0 pointer-events-none"
-              }`}
-            >
-              {/* Background */}
-              {slide.imageUrl ? (
-                <>
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img
-                    src={slide.imageUrl}
-                    alt={`Banner ${idx + 1}`}
-                    className="w-full h-full object-cover"
-                  />
-                  <div className="absolute inset-0 bg-black/50" />
-                </>
-              ) : (
-                <div className="absolute inset-0 opacity-20">
-                  <div className="absolute inset-0 bg-[url('https://images.unsplash.com/photo-1578632767115-351597cf2477?w=1200')] bg-cover bg-center" />
-                </div>
-              )}
-
-              {/* Text content */}
-              <div className="absolute inset-0 flex items-center justify-center">
-                <div className="text-center text-white px-12 max-w-4xl">
-                  {slide.badgeText && (
-                    <div className="inline-block bg-red-600 text-white px-4 py-1 text-sm font-bold mb-4 animate-pulse">
-                      {slide.badgeText}
-                    </div>
-                  )}
-                  <h1 className="text-4xl md:text-6xl font-display font-bold mb-4 tracking-widest">
-                    {slide.title}{" "}
-                    <span className="text-primary">{slide.titleHighlight}</span>
-                  </h1>
-                  {slide.subtitle && (
-                    <p className="text-xl mb-6">{slide.subtitle}</p>
-                  )}
-                  {slide.buttonText && (
-                    <a
-                      href={slide.buttonLink || "#"}
-                      target={
-                        slide.buttonLink && slide.buttonLink !== "#"
-                          ? "_blank"
-                          : undefined
-                      }
-                      rel="noreferrer"
-                      className="btn-primary inline-flex items-center gap-2 !px-8 !py-3"
-                    >
-                      <FiPlay /> {slide.buttonText}
-                    </a>
-                  )}
-                </div>
-              </div>
-            </div>
-          ))}
-
-          {/* Prev / Next arrows */}
-          {bannerSlides.length > 1 && (
-            <>
-              <button
-                onClick={prevSlide}
-                aria-label="Previous slide"
-                className="absolute left-4 top-1/2 -translate-y-1/2 z-20 bg-black/40 hover:bg-black/70 text-white rounded-full p-2 transition-colors"
-              >
-                <FiChevronLeft className="w-6 h-6" />
-              </button>
-              <button
-                onClick={nextSlide}
-                aria-label="Next slide"
-                className="absolute right-4 top-1/2 -translate-y-1/2 z-20 bg-black/40 hover:bg-black/70 text-white rounded-full p-2 transition-colors"
-              >
-                <FiChevronRight className="w-6 h-6" />
-              </button>
-
-              {/* Dot indicators */}
-              <div className="absolute bottom-4 left-1/2 -translate-x-1/2 z-20 flex gap-2">
-                {bannerSlides.map((_, idx) => (
-                  <button
-                    key={idx}
-                    onClick={() => goToSlide(idx)}
-                    aria-label={`Go to slide ${idx + 1}`}
-                    className={`w-2.5 h-2.5 rounded-full transition-all duration-300 ${
-                      idx === currentSlide
-                        ? "bg-white scale-125"
-                        : "bg-white/50 hover:bg-white/80"
-                    }`}
-                  />
-                ))}
-              </div>
-            </>
-          )}
-        </section>
-
-        {/* Search Bar */}
-        <section className="relative z-10 max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
-          <div className="bg-white dark:bg-dark-card rounded-2xl shadow-lg p-6 space-y-4">
-            <div className="relative">
-              <FiSearch className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400 w-5 h-5" />
-              <input
-                type="text"
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Search products…"
-                className="w-full pl-12 pr-4 py-3 border rounded-xl focus:outline-none focus:ring-2 focus:ring-primary dark:bg-gray-700 dark:border-gray-600 dark:text-white text-base"
-              />
-            </div>
-            <div className="flex flex-wrap gap-2">
-              {SEARCH_CATEGORIES.map((cat) => (
-                <button
-                  key={cat.value}
-                  onClick={() =>
-                    setSearchCategory((prev) =>
-                      prev === cat.value ? "" : cat.value,
-                    )
-                  }
-                  className={`px-4 py-1.5 rounded-full text-sm font-semibold transition-colors ${
-                    searchCategory === cat.value
-                      ? "bg-primary text-white"
-                      : "bg-gray-100 dark:bg-gray-700 text-gray-600 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-600"
-                  }`}
-                >
-                  {cat.label}
-                </button>
-              ))}
+        <section className="relative flex flex-col bg-[#f2eeeb] lg:flex-row-reverse lg:h-[calc(100svh-93px)] lg:min-h-[560px]">
+          <a
+            href="#categories"
+            aria-label="Scroll down"
+            className="absolute bottom-6 left-1/2 z-10 hidden -translate-x-1/2 flex-col items-center gap-2 text-[11px] font-semibold uppercase tracking-widest lg:flex"
+          >
+            <span className="flex h-10 w-6 justify-center rounded-full border-2 border-neutral-900 pt-1.5">
+              <span className="h-2 w-1 rounded-full bg-neutral-900 motion-safe:animate-bounce" />
+            </span>
+            Scroll
+          </a>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src="/shop/hero.jpg"
+            alt="Person wearing a printed T-shirt"
+            className="aspect-square w-full object-cover lg:aspect-auto lg:w-[55%]"
+          />
+          <div className="flex flex-1 flex-col items-start justify-center gap-6 bg-white px-4 py-10 lg:bg-transparent lg:px-14">
+            <h1 className="text-5xl font-bold leading-none tracking-tight xl:text-7xl">
+              Order your
+              <br />
+              own design.
+            </h1>
+            <p className="text-lg">Or pick one that is ready to go.</p>
+            <div className="flex w-full flex-wrap gap-3">
+              <Link href="/design" className={`${CTA} border-neutral-900 bg-neutral-900 text-white hover:bg-primary hover:border-primary hover:text-neutral-900`}>
+                Design your own <span aria-hidden>→</span>
+              </Link>
+              <Link href="/collections?category=clothing" className={`${CTA} border-neutral-900 hover:bg-neutral-900 hover:text-white`}>
+                Shop ready-made <span aria-hidden>→</span>
+              </Link>
             </div>
           </div>
         </section>
 
-        {/* Search Results */}
-        {isSearching && (
-          <section className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-12">
-            <h2 className="text-2xl font-bold dark:text-white mb-6">
-              Search Results{" "}
-              <span className="text-gray-400 text-lg font-normal">
-                ({searchResults.length} found)
-              </span>
-            </h2>
-            {searchResults.length === 0 ? (
-              <p className="text-gray-500 dark:text-gray-400 text-center py-12">
-                No products match your search.
-              </p>
-            ) : (
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-                {searchResults.map((product) => (
-                  <ProductCard key={product._id} product={product} />
-                ))}
-              </div>
-            )}
+        <p className="px-4 py-11 text-center text-sm uppercase tracking-wide">
+          <b>Delivery all over Nepal</b> • bank transfer •{" "}
+          <b>Order on WhatsApp</b>
+        </p>
+
+        <section id="categories" className="scroll-mt-28 px-4 lg:px-14">
+          <h2 className="mb-7 text-2xl font-bold">Shop by category</h2>
+          <div className="grid gap-5 sm:grid-cols-3">
+            {DOORS.map((door) => (
+              <Link key={door.href} href={door.href} className="group relative block aspect-square overflow-hidden bg-neutral-100">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={door.image} alt="" className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105" />
+                <span className="absolute inset-x-0 bottom-0 flex items-end justify-between bg-gradient-to-t from-black/70 px-4 pb-4 pt-16 text-white">
+                  <span>
+                    <b className="block text-lg">{door.title}</b>
+                    <span className="text-sm">{door.sub}</span>
+                  </span>
+                  <span aria-hidden className="text-2xl">→</span>
+                </span>
+              </Link>
+            ))}
+          </div>
+        </section>
+
+        {(!products || products.length > 0) && (
+          <section className="px-4 pt-24 lg:px-14">
+            <div className="mb-7 flex items-end justify-between">
+              <h2 className="text-2xl font-bold">New arrivals</h2>
+              <Link href="/collections" className="text-sm font-semibold underline underline-offset-4">
+                View all
+              </Link>
+            </div>
+            <div className="grid grid-cols-2 gap-x-3 gap-y-8 lg:grid-cols-4 lg:gap-x-5">
+              {products ? (
+                products.map((p) => <ProductCard key={p._id} product={p} />)
+              ) : (
+                <ProductSkeletons count={4} />
+              )}
+            </div>
           </section>
         )}
 
-        {/* New Arrivals */}
-        <section
-          className={`relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16 ${isSearching ? "hidden" : ""}`}
-        >
-          <div className="flex justify-between items-center mb-8">
-            <h2 className="text-3xl font-display font-bold dark:text-white tracking-widest">
-              NEW <span className="text-primary">ARRIVALS</span>
-            </h2>
-            <Link
-              href="/collections"
-              className="text-primary hover:text-primary-dark font-semibold"
-            >
-              View All →
-            </Link>
-          </div>
-
-          {loading ? (
-            <div className="text-center py-12">
-              <p className="text-gray-600 dark:text-gray-400">
-                Loading products...
-              </p>
-            </div>
-          ) : newArrivals.length === 0 ? (
-            <div className="text-center py-12">
-              <p className="text-gray-600 dark:text-gray-400">
-                No products found. Time to stock up!
-              </p>
-            </div>
-          ) : (
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-              {newArrivals.map((product) => (
-                <ProductCard key={product._id} product={product} />
-              ))}
-            </div>
-          )}
+        <section className="mt-24 flex flex-col items-start gap-6 bg-neutral-900 px-4 py-20 text-white lg:px-14">
+          <h2 className="text-4xl font-bold lg:text-5xl">Printing for a whole crew?</h2>
+          <p>Colleges, clubs and events.</p>
+          <Link href="/contact" className={`${CTA} border-primary bg-primary text-neutral-900 hover:bg-white hover:border-white`}>
+            Get a bulk quote <span aria-hidden>→</span>
+          </Link>
         </section>
       </main>
-
       <Footer />
     </div>
   );

@@ -55,6 +55,14 @@ const OrderSchema = new Schema(
       required: true,
     },
     items: [OrderItemSchema],
+    payment: {
+      type: String,
+      enum: ["eSewa", "Bank transfer"],
+    },
+    discount: {
+      type: Number,
+      default: 0,
+    },
     totalAmount: {
       type: Number,
       required: true,
@@ -64,6 +72,10 @@ const OrderSchema = new Schema(
       enum: ["pending", "processing", "completed", "cancelled"],
       default: "pending",
     },
+    paid: { type: Boolean, default: false },
+    note: { type: String, default: "", maxlength: 500 },
+    // true once a cancel has put the items back on the shelf
+    stockReturned: { type: Boolean, default: false },
   },
   {
     timestamps: true,

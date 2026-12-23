@@ -177,3 +177,9 @@ textarea {
 .animate-fadeIn {
   animation: fadeIn 0.5s ease-out;
 }
+
+@media (prefers-reduced-motion: no-preference) {
+  html {
+    scroll-behavior: smooth;
+  }
+}

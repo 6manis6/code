@@ -72,13 +72,13 @@ Before you begin, ensure you have the following installed:
    CONTACT_RECEIVER_EMAIL=your_gmail_address@gmail.com
    CONTACT_FROM_EMAIL=your_gmail_address@gmail.com
 
-   # Admin Credentials
+   # Admin login (required, there is no default)
    ADMIN_USERNAME=admin
-   ADMIN_PASSWORD=admin123
+   ADMIN_PASSWORD=choose_a_long_password
 
-   # For client-side access
-   NEXT_PUBLIC_ADMIN_USERNAME=admin
-   NEXT_PUBLIC_ADMIN_PASSWORD=admin123
+   # 10% signup bonus (see SETUP.md)
+   BONUS_SECRET=a_long_random_string
+   IP_HEADER=
    ```
 
 4. **Configure MongoDB Atlas**
@@ -129,8 +129,7 @@ Before you begin, ensure you have the following installed:
 
 1. Go to `http://localhost:3000/admin`
 2. Login with credentials:
-   - Username: `admin`
-   - Password: `admin123`
+   - Use `ADMIN_USERNAME` and `ADMIN_PASSWORD` from `.env.local`
 3. View dashboard with all products and orders
 4. Click "Add Product" to upload new items
 5. Manage order statuses (Pending, Processing, Completed, Cancelled)

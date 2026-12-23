@@ -37,10 +37,14 @@ SMTP_PASS=your_gmail_app_password
 CONTACT_RECEIVER_EMAIL=your_gmail_address@gmail.com
 CONTACT_FROM_EMAIL=your_gmail_address@gmail.com
 ADMIN_USERNAME=admin
-ADMIN_PASSWORD=admin123
-NEXT_PUBLIC_ADMIN_USERNAME=admin
-NEXT_PUBLIC_ADMIN_PASSWORD=admin123
+ADMIN_PASSWORD=choose_a_long_password
+BONUS_SECRET=a_long_random_string
+IP_HEADER=
 ```
+
+`ADMIN_USERNAME` and `ADMIN_PASSWORD` are required: without them nobody can sign in to `/admin`.
+
+The 10% signup bonus needs `BONUS_SECRET` (any long random string, never change it) and the SMTP settings. It also needs the visitor's IP from a header your host sets itself: leave `IP_HEADER` empty on Vercel; behind your own nginx set `IP_HEADER=x-real-ip`. Without these, signup says it is not available.
 
 ## Step 4: Gmail App Password (for Contact Form Emails)
 
@@ -64,8 +68,7 @@ npm run dev
 
 - **Homepage**: http://localhost:3000
 - **Admin Panel**: http://localhost:3000/admin
-  - Username: admin
-  - Password: admin123
+  - Sign in with your `ADMIN_USERNAME` and `ADMIN_PASSWORD`
 
 ## First Steps
 

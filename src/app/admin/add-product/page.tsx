@@ -6,6 +6,8 @@ import axios from "axios";
 import toast from "react-hot-toast";
 import { FiUpload, FiArrowLeft } from "react-icons/fi";
 import Link from "next/link";
+import PhotoEditor, { uploadImage } from "@/components/PhotoEditor";
+import { ProductColor } from "@/types";
 
 export default function AddProduct() {
   const PRICE_MAX = 200000;
@@ -13,6 +15,7 @@ export default function AddProduct() {
   const [loading, setLoading] = useState(false);
   const [imageFile, setImageFile] = useState<File | null>(null);
   const [imagePreview, setImagePreview] = useState("");
+  const [photos, setPhotos] = useState<{ images: string[]; colors: ProductColor[] }>({ images: [], colors: [] });
   const [formData, setFormData] = useState({
     name: "",
     description: "",
@@ -94,12 +97,7 @@ export default function AddProduct() {
     setLoading(true);
 
     try {
-      // Upload image to ImgBB
-      const uploadFormData = new FormData();
-      uploadFormData.append("image", imageFile);
-
-      const uploadRes = await axios.post("/api/upload", uploadFormData);
-      const imageUrl = uploadRes.data.data.url;
+      const imageUrl = await uploadImage(imageFile);
 
       // Create product
       const productData = {
@@ -111,6 +109,7 @@ export default function AddProduct() {
         stock: parseInt(formData.stock),
         featured: formData.featured,
         image: imageUrl,
+        ...photos,
       };
 
       await axios.post("/api/products", productData);
@@ -258,6 +257,7 @@ export default function AddProduct() {
             >
               <option value="figures">Figures</option>
               <option value="clothing">Clothing</option>
+              <option value="mugs">Mugs</option>
               <option value="accessories">Accessories</option>
               <option value="game">Games</option>
             </select>
@@ -325,6 +325,8 @@ export default function AddProduct() {
               )}
             </div>
           </div>
+
+          <PhotoEditor value={photos} onChange={setPhotos} />
 
           <button
             type="submit"

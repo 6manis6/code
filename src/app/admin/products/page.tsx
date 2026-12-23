@@ -13,8 +13,10 @@ import {
   FiX,
   FiUpload,
 } from "react-icons/fi";
+import PhotoEditor, { uploadImage } from "@/components/PhotoEditor";
+import { ProductColor } from "@/types";
 
-const CATEGORIES = ["figures", "clothing", "accessories", "game"];
+const CATEGORIES = ["figures", "clothing", "mugs", "accessories", "game"];
 
 type Product = {
   _id: string;
@@ -24,6 +26,8 @@ type Product = {
   originalPrice: number;
   category: string;
   image: string;
+  images?: string[];
+  colors?: ProductColor[];
   stock: number;
   featured: boolean;
 };
@@ -56,6 +60,7 @@ export default function AdminProducts() {
   });
   const [imageFile, setImageFile] = useState<File | null>(null);
   const [imagePreview, setImagePreview] = useState("");
+  const [photos, setPhotos] = useState<{ images: string[]; colors: ProductColor[] }>({ images: [], colors: [] });
   const [saving, setSaving] = useState(false);
 
   const editOriginalPrice = Number(editForm.originalPrice) || 0;
@@ -131,6 +136,7 @@ export default function AdminProducts() {
     });
     setImageFile(null);
     setImagePreview(product.image);
+    setPhotos({ images: product.images ?? [], colors: product.colors ?? [] });
   };
 
   const closeEdit = () => {
@@ -169,13 +175,7 @@ export default function AdminProducts() {
     try {
       let imageUrl = editForm.image;
 
-      // Upload new image if selected
-      if (imageFile) {
-        const formData = new FormData();
-        formData.append("image", imageFile);
-        const uploadRes = await axios.post("/api/upload", formData);
-        imageUrl = uploadRes.data.url;
-      }
+      if (imageFile) imageUrl = await uploadImage(imageFile);
 
       await axios.put(`/api/products/${editProduct._id}`, {
         name: editForm.name,
@@ -186,6 +186,7 @@ export default function AdminProducts() {
         stock: Number(editForm.stock),
         featured: editForm.featured,
         image: imageUrl,
+        ...photos,
       });
 
       toast.success("Product updated");
@@ -461,6 +462,8 @@ export default function AdminProducts() {
                   </label>
                 </div>
               </div>
+
+              <PhotoEditor value={photos} onChange={setPhotos} />
 
               {/* Name */}
               <div>

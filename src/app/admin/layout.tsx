@@ -38,7 +38,8 @@ export default function AdminLayout({
     return <>{children}</>;
   }
 
-  const handleLogout = () => {
+  const handleLogout = async () => {
+    await fetch("/api/admin/login", { method: "DELETE" });
     localStorage.removeItem("adminAuth");
     setMobileNavOpen(false);
     router.push("/admin");

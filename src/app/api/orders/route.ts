@@ -3,9 +3,14 @@ import nodemailer from "nodemailer";
 import dbConnect from "@/lib/mongodb";
 import Order from "@/models/Order";
 import Product from "@/models/Product";
+import Bonus from "@/models/Bonus";
+import { PAYMENTS, SIZES, options, photosFor } from "@/lib/shop";
+import { BONUS_RATE, SIGNUP_COOKIE, clientIp, earlierOrderFilter, emailKey, hash, phoneKey, signedUpEmail } from "@/lib/signup";
 
 type IncomingOrderItem = {
   productId?: string;
+  size?: string;
+  color?: string;
   quantity?: number;
 };
 
@@ -20,6 +25,22 @@ function escapeHtml(input: string) {
 
 function formatCurrency(amount: number) {
   return `NPR ${amount.toLocaleString("en-IN")}`;
+}
+
+// Takes the one bonus for this email, phone and IP, or returns null if any of them may not have it.
+async function claimBonus(request: NextRequest, customerEmail: string, customerPhone: string) {
+  const email = signedUpEmail(request.cookies.get(SIGNUP_COOKIE)?.value);
+  const phone = phoneKey(customerPhone);
+  const address = clientIp(request.headers);
+  if (!email || email !== emailKey(customerEmail) || !phone || !address) return null;
+  if (await Order.exists(earlierOrderFilter(email, phone))) return null;
+  try {
+    await Bonus.init(); // the unique indexes must exist before the first claim
+    return await Bonus.create({ email, phone, ip: hash(`ip:${address}`) });
+  } catch (error: any) {
+    if (error?.code === 11000) return null;
+    throw error;
+  }
 }
 
 export async function GET(request: NextRequest) {
@@ -50,6 +71,7 @@ export async function POST(request: NextRequest) {
     const city = body.city?.trim();
     const wardNumber = body.wardNumber?.trim();
     const chowk = body.chowk?.trim();
+    const payment = String(body.payment);
     const incomingItems: IncomingOrderItem[] = Array.isArray(body.items)
       ? body.items
       : [];
@@ -62,6 +84,7 @@ export async function POST(request: NextRequest) {
       !city ||
       !wardNumber ||
       !chowk ||
+      !Object.keys(PAYMENTS).includes(payment) ||
       incomingItems.length === 0
     ) {
       return NextResponse.json(
@@ -76,7 +99,12 @@ export async function POST(request: NextRequest) {
       const productId = item.productId?.trim();
       const quantity = Number(item.quantity);
 
-      if (!productId || !Number.isInteger(quantity) || quantity <= 0) {
+      if (
+        !productId ||
+        !Number.isInteger(quantity) ||
+        quantity <= 0 ||
+        (item.size && !SIZES.includes(item.size))
+      ) {
         return NextResponse.json(
           { success: false, error: "Invalid order items" },
           { status: 400 },
@@ -102,6 +130,18 @@ export async function POST(request: NextRequest) {
     const productsById = new Map(
       products.map((product: any) => [String(product._id), product]),
     );
+
+    // a product with colours must come with one of them, and only such a product may
+    for (const item of incomingItems) {
+      const product = productsById.get(String(item.productId)) as any;
+      const names: string[] = (product?.colors ?? []).map((c: any) => c.name);
+      if (names.length ? !names.includes(item.color ?? "") : item.color) {
+        return NextResponse.json(
+          { success: false, error: `Choose a colour for ${product?.name}` },
+          { status: 400 },
+        );
+      }
+    }
 
     for (const [productId, quantity] of Array.from(
       productQuantities.entries(),
@@ -154,17 +194,20 @@ export async function POST(request: NextRequest) {
       const product = productsById.get(String(item.productId)) as any;
       return {
         productId: String(product._id),
-        productName: product.name,
-        productImage: product.image,
+        productName: `${product.name}${options(item.color, item.size)}`,
+        productImage: photosFor(product, item.color)[0],
         quantity: Number(item.quantity),
         price: Number(product.price),
       };
     });
 
-    const totalAmount = orderItems.reduce(
+    const subtotal = orderItems.reduce(
       (total, item) => total + item.price * item.quantity,
       0,
     );
+    const bonus = await claimBonus(request, customerEmail, customerPhone);
+    const discount = bonus ? Math.round(subtotal * BONUS_RATE) : 0;
+    const totalAmount = subtotal - discount;
 
     const order = await Order.create({
       customerName,
@@ -175,8 +218,13 @@ export async function POST(request: NextRequest) {
       wardNumber,
       chowk,
       items: orderItems,
+      payment,
+      discount,
       totalAmount,
-      status: body.status || "pending",
+      status: "pending",
+    }).catch(async (error) => {
+      if (bonus) await bonus.deleteOne(); // no order, so the bonus is still theirs
+      throw error;
     });
 
     const smtpHost = process.env.SMTP_HOST || "smtp.gmail.com";
@@ -217,7 +265,7 @@ export async function POST(request: NextRequest) {
           from: `Kurama Orders <${fromEmail}>`,
           to: customerEmail,
           subject: "Order Confirmation - Kurama Collections",
-          text: `Hi ${customerName},\n\nThank you for your order.\n\nOrder ID: ${order._id}\nDelivery Address: ${chowk}, Ward ${wardNumber}, ${city}, ${district}\n\nItems:\n${orderItemsText}\n\nTotal: ${formatCurrency(totalAmount)}\n\nWe will contact you soon.`,
+          text: `Hi ${customerName},\n\nThank you for your order.\n\nOrder ID: ${order._id}\nDelivery Address: ${chowk}, Ward ${wardNumber}, ${city}, ${district}\n\nItems:\n${orderItemsText}\n\n${discount ? `10% signup discount: -${formatCurrency(discount)}\n` : ""}Total before delivery: ${formatCurrency(totalAmount)}\nPayment: ${payment}\n\nWe will contact you soon.`,
           html: `
             <h2>Thank you for your order!</h2>
             <p>Hi ${escapeHtml(customerName)},</p>
@@ -226,7 +274,9 @@ export async function POST(request: NextRequest) {
             <p><strong>Delivery Address:</strong> ${escapeHtml(chowk)}, Ward ${escapeHtml(wardNumber)}, ${escapeHtml(city)}, ${escapeHtml(district)}</p>
             <p><strong>Items:</strong></p>
             <ul>${orderItemsHtml}</ul>
-            <p><strong>Total:</strong> ${escapeHtml(formatCurrency(totalAmount))}</p>
+            ${discount ? `<p><strong>10% signup discount:</strong> -${escapeHtml(formatCurrency(discount))}</p>` : ""}
+            <p><strong>Total before delivery:</strong> ${escapeHtml(formatCurrency(totalAmount))}</p>
+            <p><strong>Payment:</strong> ${escapeHtml(payment)}</p>
             <p>We will contact you soon.</p>
           `,
         }),
@@ -235,7 +285,7 @@ export async function POST(request: NextRequest) {
           to: adminEmail,
           replyTo: customerEmail,
           subject: `New Order from ${customerName}`,
-          text: `New order received.\n\nOrder ID: ${order._id}\nName: ${customerName}\nPhone: ${customerPhone}\nEmail: ${customerEmail}\nAddress: ${chowk}, Ward ${wardNumber}, ${city}, ${district}\n\nItems:\n${orderItemsText}\n\nTotal: ${formatCurrency(totalAmount)}`,
+          text: `New order received.\n\nOrder ID: ${order._id}\nName: ${customerName}\nPhone: ${customerPhone}\nEmail: ${customerEmail}\nAddress: ${chowk}, Ward ${wardNumber}, ${city}, ${district}\n\nItems:\n${orderItemsText}\n\n${discount ? `10% signup discount: -${formatCurrency(discount)}\n` : ""}Total before delivery: ${formatCurrency(totalAmount)}\nPayment: ${payment}`,
           html: `
             <h2>New Order Received</h2>
             <p><strong>Order ID:</strong> ${escapeHtml(String(order._id))}</p>
@@ -245,10 +295,12 @@ export async function POST(request: NextRequest) {
             <p><strong>Address:</strong> ${escapeHtml(chowk)}, Ward ${escapeHtml(wardNumber)}, ${escapeHtml(city)}, ${escapeHtml(district)}</p>
             <p><strong>Items:</strong></p>
             <ul>${orderItemsHtml}</ul>
-            <p><strong>Total:</strong> ${escapeHtml(formatCurrency(totalAmount))}</p>
+            ${discount ? `<p><strong>10% signup discount:</strong> -${escapeHtml(formatCurrency(discount))}</p>` : ""}
+            <p><strong>Total before delivery:</strong> ${escapeHtml(formatCurrency(totalAmount))}</p>
+            <p><strong>Payment:</strong> ${escapeHtml(payment)}</p>
           `,
         }),
-      ]);
+      ]).catch((error) => console.error("Order email failed:", error));
     }
 
     return NextResponse.json({ success: true, data: order }, { status: 201 });
