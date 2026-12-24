@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { readdirSync, readFileSync } from "node:fs";
 import { NE } from "../src/lib/ne.ts";
 import { requestEmail, stepEmail } from "../src/lib/emails.ts";
+import { nextOffer } from "../src/lib/offers.ts";
 import { salesSummary } from "../src/lib/sales.ts";
 import { productJsonLd } from "../src/lib/seo.ts";
 import { hashPassword, passwordMatches } from "../src/lib/password.ts";
@@ -102,4 +103,25 @@ test("emails escape what people typed and never repeat a web address as a name",
   assert.match(mail.text, /Price on request/);
   assert.ok(!requestEmail("evil.example/win now").html.includes("evil"));
   assert.equal(stepEmail(order, "pending"), null);
+});
+
+test("offers go out in their own days, never during an order, and never too often", () => {
+  const now = new Date("2027-01-31T13:15:00Z");
+  const ago = (days) => new Date(now.getTime() - days * 86_400_000);
+  const kind = (person, orders = [], reviewed = []) => nextOffer({ createdAt: ago(200), ...person }, orders, reviewed, now)?.kind;
+  const done = (days, deliveredAt) => ({ _id: "o1", status: "completed", createdAt: ago(days), deliveredAt, items: [{ productId: "p1" }] });
+  assert.equal(kind({ createdAt: ago(1) }), undefined);
+  assert.equal(kind({ createdAt: ago(2) }), "discount");
+  assert.equal(kind({ createdAt: ago(8) }), "custom");
+  assert.equal(kind({ createdAt: ago(20) }), undefined);
+  assert.equal(kind({ createdAt: ago(8), offersSent: [{ key: "discount", at: ago(2) }] }), undefined, "3 days apart");
+  assert.equal(kind({ createdAt: ago(8), offersSent: Array.from({ length: 6 }, (_, i) => ({ key: `x${i}`, at: ago(5 + i) })) }), undefined, "6 a month");
+  assert.equal(kind({ bag: ["p1"], bagAt: ago(1) }), "bag");
+  assert.equal(kind({ bag: ["p1"], bagAt: ago(1) }, [{ ...done(0), createdAt: ago(0.5) }]), undefined, "ordered since");
+  assert.equal(kind({ bag: ["p1"], bagAt: ago(1) }, [{ ...done(3), status: "shipped" }]), undefined, "order on its way");
+  assert.equal(kind({}, [done(9, ago(5))]), "review");
+  assert.equal(kind({}, [done(9, ago(5))], ["p1"]), undefined, "already reviewed");
+  assert.equal(kind({}, [done(35, ago(30))]), "match");
+  assert.equal(kind({}, [done(95, ago(90))]), "miss");
+  assert.equal(kind({ offersSent: [{ key: "miss", at: ago(100) }] }, [done(300, ago(290))]), undefined, "one time only");
 });

@@ -9,6 +9,8 @@ const PUBLIC_API: Array<[string[], RegExp]> = [
   [["GET", "POST"], /^\/api\/reviews$/], // posting checks the customer cookie
   [["POST", "DELETE"], /^\/api\/admin\/login$/],
   [["GET", "POST", "DELETE"], /^\/api\/signup$/],
+  [["POST"], /^\/api\/unsubscribe$/], // checks the signed link
+  [["GET"], /^\/api\/cron\/offers$/], // checks CRON_SECRET
   [["POST"], /^\/api\/account(\/login)?$/], // each checks a code cookie or a password
 ];
 

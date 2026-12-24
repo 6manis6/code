@@ -74,6 +74,7 @@ const OrderSchema = new Schema(
       enum: ["pending", "processing", "shipped", "completed", "cancelled"],
       default: "pending",
     },
+    deliveredAt: Date,
     paid: { type: Boolean, default: false },
     note: { type: String, default: "", maxlength: 500 },
     // true once a cancel has put the items back on the shelf

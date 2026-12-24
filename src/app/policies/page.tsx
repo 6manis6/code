@@ -21,6 +21,7 @@ const SECTIONS = [
   ["privacy", "Privacy", [
     "When you order we keep your name, phone number, email, address and what you bought, so we can make and deliver it. Messages from the contact form are kept so we can reply.",
     "If you sign in or claim the signup discount we keep your email and a scrambled form of your internet address, to stop repeat discounts. Your bag is saved in your own browser, and a cookie keeps you signed in.",
+    "If you ask for offers by email, we also keep which products are in your bag, so we can remind you. Every offer email has a link to stop them.",
     "We use email and hosting services to run the shop. We do not sell your details. Message us to see or delete what we hold about you.",
   ]],
 ] as const;

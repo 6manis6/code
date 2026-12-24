@@ -75,6 +75,17 @@ export function signupToken(email: string) {
   return `${data}.${hash(`cookie:${data}`)}`;
 }
 
+const sameText = (a: string, b: string) => a.length === b.length && timingSafeEqual(Buffer.from(a), Buffer.from(b));
+
+// For the unsubscribe link: never expires, and only works for turning offers off.
+export const unsubscribeToken = (email: string) => `${Buffer.from(email).toString("base64url")}.${hash(`unsubscribe:${email}`)}`;
+
+export function unsubscribedEmail(token: string | null): string | null {
+  if (!token || !bonusEnabled()) return null;
+  const email = Buffer.from(token.split(".")[0], "base64url").toString();
+  return sameText(Buffer.from(token).toString("hex"), Buffer.from(unsubscribeToken(email)).toString("hex")) ? email : null;
+}
+
 // The verified email key inside the cookie, or null if missing, forged or expired.
 export function signedUpEmail(token: string | undefined): string | null {
   if (!token || !bonusEnabled()) return null;

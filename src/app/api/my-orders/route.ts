@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import dbConnect from "@/lib/mongodb";
+import Customer from "@/models/Customer";
 import Order from "@/models/Order";
 import { SIGNUP_COOKIE, emailFilter, signedUpEmail } from "@/lib/signup";
 
@@ -13,7 +14,9 @@ export async function GET(request: NextRequest) {
       .select("createdAt items totalAmount discount status paid payment")
       .sort({ createdAt: -1 })
       .limit(100);
-    return NextResponse.json({ success: true, email, data: orders });
+    const account = await Customer.findOne({ email }).select("offers").lean<any>();
+    // offers is null for someone signed in with a code but no account
+    return NextResponse.json({ success: true, email, offers: account && Boolean(account.offers), data: orders });
   } catch {
     return NextResponse.json({ success: false, error: "Failed to fetch your orders" }, { status: 500 });
   }

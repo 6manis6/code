@@ -39,6 +39,20 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
     localStorage.setItem("cart", JSON.stringify(cart));
   }, [cart]);
 
+  // For people who said yes to offers, the account keeps which products are in the bag. "kc_offers" holds the last list sent.
+  useEffect(() => {
+    const sent = localStorage.getItem("kc_offers");
+    const bag = Array.from(new Set(cart.map((item) => item.product._id)));
+    if (sent === null || sent === JSON.stringify(bag)) return;
+    const timer = setTimeout(() => {
+      axios
+        .post("/api/account", { bag })
+        .then(() => localStorage.setItem("kc_offers", JSON.stringify(bag)))
+        .catch(() => {}); // signed out or offline: only a reminder email is lost
+    }, 2000);
+    return () => clearTimeout(timer);
+  }, [cart]);
+
   const isLine = (item: CartItem, productId: string, size?: string, color?: string) =>
     item.product._id === productId && item.size === size && item.color === color;
 

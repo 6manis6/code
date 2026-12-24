@@ -1,5 +1,6 @@
 // Every email the site sends, as { subject, text, html }. Tables and inline styles, because email apps ignore most CSS.
 import { SITE_URL } from "./seo.ts";
+import type { OfferKind } from "./offers.ts";
 import { PAYMENTS, WHATSAPP, money } from "./shop.ts";
 
 type MailOrder = {
@@ -30,7 +31,11 @@ type Parts = {
   steps?: boolean;
   buttons?: [label: string, path: string][];
   foot?: string;
+  products?: Shown[];
+  unsubscribe?: string;
 };
+
+type Shown = { _id: unknown; name: string; image: string; price: number };
 
 const escapeHtml = (text: string) =>
   text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#039;");
@@ -46,9 +51,10 @@ const hello = (name = "") => {
 };
 
 const STEPS = [["pending", "Received"], ["processing", "Making"], ["shipped", "On the way"], ["completed", "Delivered"]];
+const WHY = "You get this because you asked for offers.";
 const QUESTIONS = "Questions? Reply to this email or message us on WhatsApp.";
 
-function build({ subject, heading, lines, code, photo, order, steps, buttons = [], foot = QUESTIONS }: Parts) {
+function build({ subject, heading, lines, code, photo, order, steps, buttons = [], foot = QUESTIONS, products = [], unsubscribe }: Parts) {
   const where = order && address(order);
   const text = [
     ...lines,
@@ -59,8 +65,10 @@ function build({ subject, heading, lines, code, photo, order, steps, buttons = [
       where && `Deliver to: ${where}`,
       `Order ID: ${order._id}`,
     ].filter(Boolean).join("\n"),
+    products.map((p) => `- ${p.name}, ${money(p.price)}: ${link(`/products/${p._id}`)}`).join("\n"),
     ...buttons.map(([label, path]) => `${label}: ${link(path)}`),
     foot,
+    unsubscribe && `${WHY} Unsubscribe: ${link(unsubscribe)}`,
     "Kurama Collections, Nepal",
   ].filter(Boolean).join("\n\n");
 
@@ -78,6 +86,15 @@ function build({ subject, heading, lines, code, photo, order, steps, buttons = [
         return `<tr><td width="76" style="padding:12px 0">${/^https?:/.test(src) ? `<img src="${escapeHtml(src)}" alt="" width="64" height="64" style="display:block;object-fit:cover;background:#f5f5f5">` : ""}</td><td style="padding:12px 8px 12px 0">${escapeHtml(i.productName)}&nbsp;&times;&nbsp;${i.quantity}</td><td align="right" style="padding:12px 0;white-space:nowrap">${escapeHtml(price(i.price * i.quantity))}</td></tr>`;
       }).join("")}${order.discount ? row("10% signup discount", `-${money(order.discount)}`) : ""}${row(`Total before delivery${order.paid ? " (paid)" : ""}`, price(order.totalAmount), "border-top:1px solid #e5e5e5;font-weight:bold;padding-top:12px")}</table>
       <p style="margin:16px 0 0;font-size:14px;color:#525252">${where ? `Deliver to: ${escapeHtml(where)}<br>` : ""}Order ID: ${escapeHtml(String(order._id))}</p>`
+    : "";
+
+  const cell = (p: Shown) => {
+    const src = URL.canParse(p.image, SITE_URL) ? link(p.image) : "";
+    return `<td width="50%" valign="top" style="padding:0 6px 20px"><a href="${link(`/products/${p._id}`)}" style="color:#171717;text-decoration:none;font-size:15px">${/^https?:/.test(src) ? `<img src="${escapeHtml(src)}" alt="" width="260" style="display:block;width:100%;height:auto;margin-bottom:8px;background:#f5f5f5">` : ""}${escapeHtml(p.name)}<br><b>${money(p.price)}</b></a></td>`;
+  };
+  const rows = products.flatMap((p, i) => (i % 2 ? [] : [products.slice(i, i + 2)]));
+  const shelf = rows.length
+    ? `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin-top:24px">${rows.map((pair) => `<tr>${pair.map(cell).join("")}${pair.length < 2 ? '<td width="50%"></td>' : ""}</tr>`).join("")}</table>`
     : "";
 
   const html = `<!DOCTYPE html>
@@ -99,11 +116,11 @@ ${photo ? `<img src="${link(photo)}" alt="" width="560" style="display:block;wid
 <h1 style="margin:0 0 16px;font-size:28px;line-height:1.2">${escapeHtml(heading)}</h1>
 ${lines.map((line) => `<p style="margin:0 0 12px;white-space:pre-line">${escapeHtml(line)}</p>`).join("\n")}
 ${code ? `<p style="margin:24px 0;padding:20px;background:#f5f5f5;border-left:4px solid #FF6B35;font-size:36px;font-weight:bold;letter-spacing:8px;text-align:center">${code}</p>` : ""}
-${progress}${bag}
+${progress}${bag}${shelf}
 ${buttons.map(([label, path], i) => `<a href="${escapeHtml(link(path))}" style="display:block;margin-top:${i ? 12 : 28}px;padding:15px 20px;border:1px solid #171717;background:${i ? "#ffffff" : "#171717"};color:${i ? "#171717" : "#ffffff"};font-weight:bold;text-align:center;text-decoration:none">${escapeHtml(label)}</a>`).join("\n")}
 </td></tr>
 <tr><td style="border-top:1px solid #e5e5e5;padding-top:16px;font-size:14px;color:#525252">
-${escapeHtml(foot).replace("WhatsApp", `<a href="https://wa.me/${WHATSAPP}" style="color:#171717">WhatsApp</a>`)}<br>Kurama Collections, Nepal
+${escapeHtml(foot).replace("WhatsApp", `<a href="https://wa.me/${WHATSAPP}" style="color:#171717">WhatsApp</a>`)}${unsubscribe ? `<br>${WHY} <a href="${escapeHtml(link(unsubscribe))}" style="color:#171717">Unsubscribe</a>` : ""}<br>Kurama Collections, Nepal
 </td></tr>
 </table>
 </td></tr></table>
@@ -112,7 +129,7 @@ ${escapeHtml(foot).replace("WhatsApp", `<a href="https://wa.me/${WHATSAPP}" styl
   return { subject, text, html };
 }
 
-export type Mail = ReturnType<typeof build>;
+export type Mail = ReturnType<typeof build> & { headers?: Record<string, string> };
 
 export const codeEmail = (code: string) =>
   build({
@@ -210,3 +227,31 @@ export const contactEmail = (name: string, email: string, message: string) =>
     lines: [`${name}\n${email}`, message],
     foot: "Reply to this email to write to the customer.",
   });
+
+const OFFERS: Record<OfferKind, { title: string; lines: string[]; photo?: string; button: [string, string] }> = {
+  discount: { title: "Your 10% is waiting", lines: ["Your first order gets 10% off. Sign in, order with this email, and it comes off at checkout."], button: ["Start shopping", "/collections"] },
+  custom: { title: "Put your own photo on it", lines: ["Choose a mug or a T-shirt, add your photo or text, and see how it looks.", "We confirm the design and price with you on WhatsApp before you pay."], photo: "/shop/mugs.jpg", button: ["Design your own", "/design"] },
+  bag: { title: "You left this in your bag", lines: ["It is still there if you want it. We do not hold stock for bags, so it can sell out."], button: ["Open my bag", "/cart"] },
+  review: { title: "How was your order?", lines: ["Tell other customers what you think. It takes a minute."], button: ["Leave a review", "/account"] },
+  match: { title: "Something to go with your order", lines: ["A few more things from the shop that go well together."], button: ["See everything", "/collections"] },
+  miss: { title: "We miss you", lines: ["It has been a while. Here is what is in the shop now."], button: ["See everything", "/collections"] },
+};
+
+// Marketing: only for people who ticked "Send me offers".
+export function offerEmail(kind: OfferKind, firstName: string, products: Shown[], token: string, order?: { items: { productId?: unknown }[] }): Mail {
+  const { title, lines, photo, button } = OFFERS[kind];
+  const reviewed = kind === "review" && order?.items.find((i) => i.productId);
+  return {
+    ...build({
+      subject: title,
+      heading: title,
+      photo,
+      lines: [hello(firstName), ...lines],
+      products,
+      buttons: [reviewed ? [button[0], `/products/${reviewed.productId}`] : button],
+      unsubscribe: `/unsubscribe?t=${token}`,
+    }),
+    // the mail app's own Unsubscribe button
+    headers: { "List-Unsubscribe": `<${link(`/api/unsubscribe?t=${token}`)}>`, "List-Unsubscribe-Post": "List-Unsubscribe=One-Click" },
+  };
+}

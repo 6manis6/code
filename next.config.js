@@ -10,7 +10,7 @@ const nextConfig = {
       ],
     },
     // keeps these out of Google
-    ...["/admin/:path*", "/cart", "/account"].map((source) => ({
+    ...["/admin/:path*", "/cart", "/account", "/unsubscribe"].map((source) => ({
       source,
       headers: [{ key: "X-Robots-Tag", value: "noindex" }],
     })),

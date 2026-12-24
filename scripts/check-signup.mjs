@@ -1,9 +1,12 @@
 // End-to-end check of the signup bonus and admin lock. It writes data: use a throwaway database only.
 // Start the site with:  MONGODB_URI=<throwaway> ADMIN_USERNAME=check ADMIN_PASSWORD=check-pass BONUS_SECRET=check
-//   IP_HEADER=x-test-ip SMTP_HOST=127.0.0.1 SMTP_PORT=2599 SMTP_USER=a@b.co SMTP_PASS=x npm start
-// then:  node scripts/check-signup.mjs   (another port: BASE=http://localhost:3100)
+//   IP_HEADER=x-test-ip SMTP_HOST=127.0.0.1 SMTP_PORT=2599 SMTP_USER=a@b.co SMTP_PASS=x
+//   CRON_SECRET=check RESEND_API_KEY=check RESEND_API_URL=http://127.0.0.1:2600 npm start
+// then:  MONGODB_URI=<the same throwaway> node scripts/check-signup.mjs   (another port: BASE=http://localhost:3100)
 import assert from "node:assert/strict";
+import http from "node:http";
 import net from "node:net";
+import mongoose from "mongoose";
 
 const BASE = process.env.BASE || "http://localhost:3000";
 const sent = []; // every email, whole
@@ -26,10 +29,24 @@ const smtp = net.createServer((socket) => {
 });
 await new Promise((done) => smtp.listen(2599, done));
 
-async function call(path, { method = "POST", body, ip, cookie } = {}) {
+// stands in for Resend's contact list
+const contacts = new Map();
+const resend = http.createServer(async (req, res) => {
+  let text = "";
+  for await (const chunk of req) text += chunk;
+  const body = text && JSON.parse(text);
+  const email = decodeURIComponent(req.url.split("/")[2] ?? "") || body.email;
+  if (req.method === "GET") return res.end(JSON.stringify({ has_more: false, data: [...contacts.values()] }));
+  if (req.method === "PATCH" && !contacts.has(email)) return res.writeHead(404).end("{}");
+  contacts.set(email, { id: email, email, ...contacts.get(email), ...body });
+  res.end("{}");
+});
+await new Promise((done) => resend.listen(2600, done));
+
+async function call(path, { method = "POST", body, ip, cookie, auth } = {}) {
   const res = await fetch(BASE + path, {
     method,
-    headers: { "content-type": "application/json", ...(ip && { "x-test-ip": ip }), ...(cookie && { cookie }) },
+    headers: { "content-type": "application/json", ...(ip && { "x-test-ip": ip }), ...(cookie && { cookie }), ...(auth && { authorization: auth }) },
     body: body && JSON.stringify(body),
   });
   return { status: res.status, cookie: res.headers.get("set-cookie")?.split(";")[0], ...(await res.json()) };
@@ -202,6 +219,48 @@ assert.equal((await call("/api/account", { cookie: sita, body: { newPassword: "a
 assert.equal((await login("long-password")).status, 401, "old password");
 assert.equal((await login("another-password")).status, 200);
 
+// offers: only after a yes, once each, and both ways of unsubscribing work
+await mongoose.connect(process.env.MONGODB_URI);
+const people = mongoose.connection.collection("customers");
+const me = `sita${run}@x.co`;
+const daysAgo = (n) => new Date(Date.now() - n * 86_400_000);
+const job = async (auth = "Bearer check") => { sent.length = 0; return (await call("/api/cron/offers", { method: "GET", auth })).status; };
+const wantsOffers = async () => (await mine(sita)).offers;
+assert.equal(await job("Bearer wrong"), 401);
+await people.updateOne({ email: me }, { $set: { createdAt: daysAgo(3) } });
+assert.equal(await job(), 200);
+assert.deepEqual(subjects(), [], "never asked for offers");
+await call("/api/account", { cookie: sita, body: { bag: [product._id] } });
+assert.equal((await people.findOne({ email: me })).bag.length, 0, "no bag kept without a yes");
+assert.equal((await call("/api/account", { body: { offers: true } })).status, 401);
+assert.equal((await call("/api/account", { cookie: sita, body: { offers: true } })).status, 200);
+assert.deepEqual([await wantsOffers(), contacts.get(me).unsubscribed], [true, false]);
+await job();
+const offerMail = sent[0].replace(/\r\n[ \t]/g, "");
+assert.deepEqual(subjects(), ["Your 10% is waiting"]);
+await job();
+assert.deepEqual(subjects(), [], "not twice");
+await call("/api/account", { cookie: sita, body: { bag: [product._id, "nonsense"] } });
+await people.updateOne({ email: me }, { $set: { bagAt: daysAgo(2), offersSent: [] } });
+await job();
+assert.deepEqual(subjects(), ["You left this in your bag"]);
+const token = offerMail.match(/List-Unsubscribe:\s*<[^>]*\?t=([\w.-]+)>/)[1];
+assert.equal((await call(`/api/unsubscribe?t=${token.slice(0, -1)}`)).status, 400, "forged link");
+assert.equal((await call(`/api/unsubscribe?t=${token}`)).status, 200);
+assert.deepEqual([await wantsOffers(), contacts.get(me).unsubscribed, (await people.findOne({ email: me })).bag], [false, true, undefined]);
+await call("/api/account", { cookie: sita, body: { offers: true } });
+contacts.get(me).unsubscribed = true; // unsubscribed from a Broadcast, inside Resend
+await people.updateOne({ email: me }, { $set: { offersSent: [] } });
+await job();
+assert.deepEqual([subjects(), await wantsOffers()], [[], false]);
+await mongoose.disconnect();
+
+// customers page: admin only, with guests who ordered too
+assert.equal((await call("/api/customers", { method: "GET" })).status, 401);
+const everyone = (await call("/api/customers", { method: "GET", cookie: admin })).data;
+assert.deepEqual([everyone.find((p) => p.email === me).account, everyone.find((p) => p.email === `plain${run}@x.co`).account], [true, false]);
+assert.ok(!JSON.stringify(everyone).includes("passwordHash"));
+
 // design your own: saved for admin with its size, priced by the server, no stock touched
 const design = { type: "tee", name: "Hari", phone: "9800000123", color: "Black", side: "Back", size: "L", widthCm: 25, place: "upper left", turn: 15, quantity: 2, price: 1 };
 assert.equal((await call("/api/orders/custom", { ip: ip(12), body: { ...design, size: "" } })).status, 400);
@@ -213,13 +272,13 @@ assert.equal((await patch(designed._id, { status: "cancelled" })).status, 200);
 assert.equal((await patch(designed._id, { status: "pending" })).status, 200);
 
 // print anything: saved for admin with the words the customer typed
-const job = { type: "other", item: "Sticker", text: "round, 5 cm", quantity: 500, name: "Maya", phone: "9800000456" };
-assert.equal((await call("/api/orders/custom", { ip: ip(13), body: { ...job, text: "" } })).status, 400);
-assert.equal((await call("/api/orders/custom", { ip: ip(13), body: { ...job, email: "a@x.co,b@x.co" } })).status, 400);
+const print = { type: "other", item: "Sticker", text: "round, 5 cm", quantity: 500, name: "Maya", phone: "9800000456" };
+assert.equal((await call("/api/orders/custom", { ip: ip(13), body: { ...print, text: "" } })).status, 400);
+assert.equal((await call("/api/orders/custom", { ip: ip(13), body: { ...print, email: "a@x.co,b@x.co" } })).status, 400);
 sent.length = 0;
-assert.equal((await call("/api/orders/custom", { ip: ip(13), body: job })).status, 201);
+assert.equal((await call("/api/orders/custom", { ip: ip(13), body: print })).status, 201);
 assert.deepEqual(subjects(), ["New print request from Maya"], "no email given, so only the shop hears");
-assert.equal((await call("/api/orders/custom", { ip: ip(13), body: { ...job, email: `maya${run}@x.co` } })).status, 201);
+assert.equal((await call("/api/orders/custom", { ip: ip(13), body: { ...print, email: `maya${run}@x.co` } })).status, 201);
 assert.deepEqual(subjects(), ["New print request from Maya", "We got your print request"]);
 
 // a card admin adds: customers design on it, priced from the card
@@ -235,4 +294,6 @@ assert.equal((await call("/api/orders", { method: "GET", cookie: admin })).data.
 assert.equal((await call("/api/signup", { body: { email: `g${run}@x.co` }, ip: ip(8) })).status, 429);
 
 smtp.close();
-console.log("admin lock, signup bonus, stock, colours, my orders, WhatsApp sales, settings, reviews and emails: all checks passed");
+resend.close();
+resend.closeAllConnections();
+console.log("admin lock, signup bonus, stock, colours, my orders, WhatsApp sales, settings, reviews, emails and offers: all checks passed");

@@ -40,6 +40,9 @@ ADMIN_USERNAME=admin
 ADMIN_PASSWORD=choose_a_long_password
 BONUS_SECRET=a_long_random_string
 IP_HEADER=
+CRON_SECRET=another_long_random_string
+RESEND_API_KEY=your_resend_api_key
+OFFERS_FROM_EMAIL=offers@your-domain.com
 SITE_URL=https://your-domain.com
 ```
 
@@ -56,6 +59,16 @@ The 10% signup bonus needs `BONUS_SECRET` (any long random string, never change 
 5. `CONTACT_RECEIVER_EMAIL` is where new orders, print requests and messages go. Any inbox works
 
 Before the domain is verified, use `CONTACT_FROM_EMAIL=onboarding@resend.dev`: it only reaches the email of your own Resend account.
+
+### Offers (marketing emails)
+
+They only go to people who ticked "Send me offers". Vercel runs `/api/cron/offers` once a day around 7 pm Nepal time (`vercel.json`), at most 40 emails a day.
+
+- `CRON_SECRET`: a long random string. Without it no offers are sent. Redeploy after changing it
+- `RESEND_API_KEY`: a key with **full access**, not "sending only". It keeps Resend's contact list the same as the tick box
+- `OFFERS_FROM_EMAIL`: optional, a separate sender address on your domain
+
+For a festival or new design, write a **Broadcast** in Resend. Its contacts are the people who said yes, and it adds its own unsubscribe link.
 
 ## Step 5: Install and Run
 

@@ -12,6 +12,7 @@ import {
   FiStar,
   FiPrinter,
   FiMenu,
+  FiUsers,
   FiX,
 } from "react-icons/fi";
 import { useState } from "react";
@@ -20,6 +21,7 @@ const navItems = [
   { href: "/admin/dashboard", label: "Dashboard", icon: FiHome },
   { href: "/admin/products", label: "Products", icon: FiPackage },
   { href: "/admin/orders", label: "Orders", icon: FiShoppingCart },
+  { href: "/admin/customers", label: "Customers", icon: FiUsers },
   { href: "/admin/messages", label: "Messages", icon: FiMail },
   { href: "/admin/custom-printing", label: "Custom printing", icon: FiPrinter },
   { href: "/admin/reviews", label: "Reviews", icon: FiStar },

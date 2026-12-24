@@ -28,7 +28,8 @@ export async function sendMail(to: string, mail: Mail, replyTo?: string) {
       greetingTimeout: 10_000,
       socketTimeout: 15_000,
     })
-    .sendMail({ from: `Kurama Collections <${from}>`, to, replyTo: replyTo || shop, ...mail });
+    // offers may come from their own address, so spam complaints about them hurt codes and orders less
+    .sendMail({ from: `Kurama Collections <${(mail.headers && process.env.OFFERS_FROM_EMAIL) || from}>`, to, replyTo: replyTo || shop, ...mail });
 }
 
 // Never throws: a failed email must not fail the order or the admin's update.

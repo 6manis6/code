@@ -56,6 +56,7 @@ export async function PATCH(
         return fail("Unknown status", 400);
       }
       changes.status = status;
+      if (status === "completed" && !(await Order.exists({ _id: id, status }))) changes.deliveredAt = new Date();
     }
 
     // Each stock move is claimed in one update, so two clicks cannot move it twice.

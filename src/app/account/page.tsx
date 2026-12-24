@@ -11,6 +11,12 @@ import { useLang } from "@/contexts/LanguageContext";
 
 const STATUS: Record<string, string> = { pending: "Received", processing: "Being made", shipped: "On the way", completed: "Delivered", cancelled: "Cancelled" };
 
+// CartContext saves the bag to the account only while this is set.
+const rememberOffers = (on: boolean) => {
+  if (!on) localStorage.removeItem("kc_offers");
+  else if (localStorage.getItem("kc_offers") === null) localStorage.setItem("kc_offers", "[]");
+};
+
 export default function Account() {
   const { t } = useLang();
   const [state, setState] = useState<"loading" | "out" | "in">("loading");
@@ -22,6 +28,8 @@ export default function Account() {
   const [code, setCode] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const [offers, setOffers] = useState<boolean | null>(null); // null: no account to save it on
+  const [wantsOffers, setWantsOffers] = useState(false);
   const { email } = form;
 
   const load = useCallback(async () => {
@@ -29,6 +37,8 @@ export default function Account() {
       const res = await axios.get("/api/my-orders");
       setOrders(res.data.data);
       setForm((old) => ({ ...old, email: res.data.email, password: "" }));
+      setOffers(res.data.offers);
+      rememberOffers(res.data.offers);
       setState("in");
     } catch (err) {
       if (!(axios.isAxiosError(err) && err.response?.status === 401)) setError("Could not load your orders. Please refresh.");
@@ -58,7 +68,7 @@ export default function Account() {
         await load();
       } else if (mode === "code") {
         await axios.post("/api/signup", { email, code });
-        if (creating) await axios.post("/api/account", form);
+        if (creating) await axios.post("/api/account", { ...form, offers: wantsOffers });
         else {
           setForm({ ...form, password: "" });
           return go("password"); // signed in already; the new password is optional
@@ -79,8 +89,21 @@ export default function Account() {
     }
   };
 
+  const changeOffers = async (on: boolean) => {
+    setOffers(on);
+    setError("");
+    try {
+      await axios.post("/api/account", { offers: on });
+      rememberOffers(on);
+    } catch {
+      setOffers(!on);
+      setError("Something went wrong");
+    }
+  };
+
   const logOut = async () => {
     await axios.delete("/api/signup");
+    rememberOffers(false);
     setState("out");
     setOrders([]);
     setForm({ firstName: "", lastName: "", email: "", password: "" });
@@ -123,6 +146,12 @@ export default function Account() {
             {mode !== "code" && mode !== "password" && field("email", "Email", "email", "email")}
             {(mode === "signin" || mode === "create" || mode === "password") &&
               field("password", "Password", "password", mode === "signin" ? "current-password" : "new-password")}
+            {mode === "create" && (
+              <label className="flex items-start gap-3 text-sm">
+                <input type="checkbox" checked={wantsOffers} onChange={(e) => setWantsOffers(e.target.checked)} className="mt-0.5 h-5 w-5 accent-neutral-900" />
+                {t("Send me offers and new designs by email. I can stop any time.")}
+              </label>
+            )}
             {mode === "code" && (
               <label className="block">
                 {t("Enter the 6-digit code we sent to {email}", { email })}
@@ -153,6 +182,13 @@ export default function Account() {
               <button onClick={logOut} className="text-sm underline">{t("Sign out")}</button>
             </div>
             <p className="break-all text-sm text-neutral-500">{email}</p>
+            {offers !== null && (
+              <label className="mt-4 flex items-start gap-3 text-sm">
+                <input type="checkbox" checked={offers} onChange={(e) => changeOffers(e.target.checked)} className="mt-0.5 h-5 w-5 accent-neutral-900" />
+                {t("Send me offers and new designs by email. I can stop any time.")}
+              </label>
+            )}
+            <p role="alert" className="text-sm text-red-700 empty:hidden">{t(error)}</p>
             {orders.length === 0 && (
               <p className="py-16 text-center">
                 {t("No orders yet. Your first order with this email is checked for 10% off at checkout.")}{" "}

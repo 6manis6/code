@@ -25,6 +25,9 @@ jobs:
       SMTP_PORT: "2599"
       SMTP_USER: a@b.co
       SMTP_PASS: x
+      CRON_SECRET: check
+      RESEND_API_KEY: check
+      RESEND_API_URL: http://127.0.0.1:2600
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
