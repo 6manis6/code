@@ -5,14 +5,16 @@ import Order from "@/models/Order";
 import Product from "@/models/Product";
 import Bonus from "@/models/Bonus";
 import { rateLimit } from "@/lib/rateLimit";
-import { PAYMENTS, SIZES, options, photosFor } from "@/lib/shop";
-import { BONUS_RATE, SIGNUP_COOKIE, clientIp, earlierOrderFilter, emailKey, hash, phoneKey, signedUpEmail } from "@/lib/signup";
+import { returnStock, takeStock } from "@/lib/stock";
+import { MAX_UNITS, PAYMENTS, SIZES, options, photosFor } from "@/lib/shop";
+import { BONUS_RATE, SIGNUP_COOKIE, earlierOrderFilter, emailKey, phoneKey, signedUpEmail } from "@/lib/signup";
 
 type IncomingOrderItem = {
   productId?: string;
   size?: string;
   color?: string;
   quantity?: number;
+  price?: number;
 };
 
 function escapeHtml(input: string) {
@@ -28,16 +30,17 @@ function formatCurrency(amount: number) {
   return `NPR ${amount.toLocaleString("en-IN")}`;
 }
 
-// Takes the one bonus for this email, phone and IP, or returns null if any of them may not have it.
+// Takes the one bonus for this email and phone, or returns null if either may not have it.
 async function claimBonus(request: NextRequest, customerEmail: string, customerPhone: string) {
   const email = signedUpEmail(request.cookies.get(SIGNUP_COOKIE)?.value);
   const phone = phoneKey(customerPhone);
-  const address = clientIp(request.headers);
-  if (!email || email !== emailKey(customerEmail) || !phone || !address) return null;
+  if (!email || email !== emailKey(customerEmail) || !phone) return null;
   if (await Order.exists(earlierOrderFilter(email, phone))) return null;
   try {
+    // an older version allowed one bonus per IP; usually there is no such index left to drop
+    await Bonus.collection.dropIndex("ip_1").catch(() => {});
     await Bonus.init(); // the unique indexes must exist before the first claim
-    return await Bonus.create({ email, phone, ip: hash(`ip:${address}`) });
+    return await Bonus.create({ email, phone });
   } catch (error: any) {
     if (error?.code === 11000) return null;
     throw error;
@@ -101,6 +104,12 @@ export async function POST(request: NextRequest) {
         { status: 400 },
       );
     }
+    if (!phoneKey(customerPhone)) {
+      return NextResponse.json(
+        { success: false, error: "Enter a valid Nepal mobile number" },
+        { status: 400 },
+      );
+    }
     // these are copied into the confirmation email
     if ([customerName, customerPhone, customerEmail, district, city, wardNumber, chowk].some((value) => value.length > 100)) {
       return NextResponse.json(
@@ -113,6 +122,7 @@ export async function POST(request: NextRequest) {
 
     for (const item of incomingItems) {
       const productId = item.productId?.trim();
+      item.productId = productId; // later steps look the product up by this same id
       const quantity = Number(item.quantity);
 
       if (
@@ -130,6 +140,13 @@ export async function POST(request: NextRequest) {
       productQuantities.set(
         productId,
         (productQuantities.get(productId) || 0) + quantity,
+      );
+    }
+
+    if (Array.from(productQuantities.values()).some((quantity) => quantity > MAX_UNITS)) {
+      return NextResponse.json(
+        { success: false, error: "For more than 20 of one item, message us on WhatsApp" },
+        { status: 400 },
       );
     }
 
@@ -157,6 +174,19 @@ export async function POST(request: NextRequest) {
           { status: 400 },
         );
       }
+      if (product.category === "clothing" && !item.size) {
+        return NextResponse.json(
+          { success: false, error: `Choose a size for ${product.name}` },
+          { status: 400 },
+        );
+      }
+      // the price is always ours; this only stops an order at a price the customer did not see
+      if (item.price !== undefined && Number(item.price) !== Number(product.price)) {
+        return NextResponse.json(
+          { success: false, error: "A price has changed. Please check your bag and order again." },
+          { status: 409 },
+        );
+      }
     }
 
     for (const [productId, quantity] of Array.from(
@@ -177,38 +207,6 @@ export async function POST(request: NextRequest) {
     const limited = await rateLimit(request.headers, "order", 10, 60);
     if (limited) return limited;
 
-    const decrementedProducts: Array<{ productId: string; quantity: number }> =
-      [];
-
-    for (const [productId, quantity] of Array.from(
-      productQuantities.entries(),
-    )) {
-      const updatedProduct = await Product.findOneAndUpdate(
-        { _id: productId, stock: { $gte: quantity } },
-        { $inc: { stock: -quantity } },
-        { new: true },
-      );
-
-      if (!updatedProduct) {
-        for (const decremented of decrementedProducts) {
-          await Product.findByIdAndUpdate(decremented.productId, {
-            $inc: { stock: decremented.quantity },
-          });
-        }
-
-        return NextResponse.json(
-          {
-            success: false,
-            error:
-              "Stock changed while placing your order. Please review your cart and try again.",
-          },
-          { status: 409 },
-        );
-      }
-
-      decrementedProducts.push({ productId, quantity });
-    }
-
     const orderItems = incomingItems.map((item) => {
       const product = productsById.get(String(item.productId)) as any;
       return {
@@ -224,7 +222,23 @@ export async function POST(request: NextRequest) {
       (total, item) => total + item.price * item.quantity,
       0,
     );
-    const bonus = await claimBonus(request, customerEmail, customerPhone);
+
+    const stockItems = Array.from(productQuantities, ([productId, quantity]) => ({ productId, quantity }));
+    if (!(await takeStock(stockItems))) {
+      return NextResponse.json(
+        {
+          success: false,
+          error:
+            "Stock changed while placing your order. Please review your cart and try again.",
+        },
+        { status: 409 },
+      );
+    }
+
+    const bonus = await claimBonus(request, customerEmail, customerPhone).catch(async (error) => {
+      await returnStock(stockItems);
+      throw error;
+    });
     const discount = bonus ? Math.round(subtotal * BONUS_RATE) : 0;
     const totalAmount = subtotal - discount;
 
@@ -242,6 +256,7 @@ export async function POST(request: NextRequest) {
       totalAmount,
       status: "pending",
     }).catch(async (error) => {
+      await returnStock(stockItems); // no order, so nothing left the shelf
       if (bonus) await bonus.deleteOne(); // no order, so the bonus is still theirs
       throw error;
     });

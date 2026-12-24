@@ -5,8 +5,9 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import axios from "axios";
 import toast from "react-hot-toast";
-import { customerWhatsApp } from "@/lib/shop";
-import { FiTrash2 } from "react-icons/fi";
+import { customerWhatsApp, money } from "@/lib/shop";
+import { FiPlus, FiTrash2 } from "react-icons/fi";
+import Link from "next/link";
 
 const STATUS_OPTIONS = ["pending", "processing", "completed", "cancelled"];
 
@@ -69,8 +70,13 @@ export default function AdminOrders() {
   const shown = orders.filter((o) => filter === "all" || o.status === filter);
 
   return (
-    <div className="max-w-4xl text-neutral-900">
-      <h1 className="text-2xl font-bold">Orders</h1>
+    <div className="text-neutral-900">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h1 className="admin-title">Orders</h1>
+        <Link href="/admin/add-order" className="admin-button">
+          <FiPlus aria-hidden /> Add order
+        </Link>
+      </div>
 
       <div className="mt-4 flex flex-wrap gap-x-6 gap-y-2 border-b border-neutral-200 text-sm">
         {["all", ...STATUS_OPTIONS].map((s) => (
@@ -103,7 +109,7 @@ export default function AdminOrders() {
                 </p>
               </div>
               <div className="whitespace-nowrap text-right">
-                <p className="text-base font-bold">NPR {order.totalAmount}</p>
+                <p className="text-base font-bold">{order.totalAmount ? money(order.totalAmount) : "Price to agree"}</p>
                 <p className="text-neutral-500">
                   {new Date(order.createdAt).toLocaleDateString("en-US", {
                     month: "short",
@@ -119,7 +125,7 @@ export default function AdminOrders() {
                   <span>
                     {item.productName} × {item.quantity}
                   </span>
-                  <span>NPR {item.price * item.quantity}</span>
+                  <span>{item.price ? money(item.price * item.quantity) : "—"}</span>
                 </li>
               ))}
             </ul>
@@ -161,7 +167,7 @@ export default function AdminOrders() {
               <a
                 href={customerWhatsApp(
                   order.customerPhone,
-                  `Hi ${order.customerName}, this is Kurama Collections about your order of NPR ${order.totalAmount}.`,
+                  `Hi ${order.customerName}, this is Kurama Collections about your order of ${money(order.totalAmount)}.`,
                 )}
                 target="_blank"
                 rel="noreferrer"
@@ -172,7 +178,7 @@ export default function AdminOrders() {
               <button
                 onClick={() => handleDeleteOrder(order._id)}
                 aria-label="Delete order"
-                className="p-2 text-neutral-400 hover:text-red-600"
+                className="admin-delete"
               >
                 <FiTrash2 className="h-4 w-4" />
               </button>

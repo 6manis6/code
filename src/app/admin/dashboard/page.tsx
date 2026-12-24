@@ -118,7 +118,7 @@ export default function AdminDashboard() {
 
   return (
     <div>
-      <h1 className="text-2xl sm:text-3xl font-bold mb-6 sm:mb-8">
+      <h1 className="admin-title mb-6 sm:mb-8">
         Dashboard
       </h1>
 

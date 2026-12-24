@@ -5,6 +5,10 @@ export const WHATSAPP = "9779815914361";
 // Fill in the public payment details. Empty = the customer gets them on WhatsApp.
 export const PAYMENTS = { "Bank transfer": "" } as const;
 
+// Most of one product in one online order, so a fake order cannot empty the shelf. Bigger jobs go through WhatsApp.
+export const MAX_UNITS = 20;
+export const maxUnits = (stock = 0) => Math.min(stock, MAX_UNITS);
+
 export const SIZES = ["S", "M", "L", "XL", "XXL"];
 
 // To add a category: add it here and to the list in models/Product.ts.

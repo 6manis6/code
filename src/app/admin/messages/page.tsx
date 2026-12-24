@@ -48,7 +48,7 @@ export default function AdminMessages() {
 
   return (
     <div>
-      <h1 className="text-2xl sm:text-3xl font-bold mb-6 sm:mb-8">
+      <h1 className="admin-title mb-6 sm:mb-8">
         Messages
       </h1>
 
@@ -96,7 +96,7 @@ export default function AdminMessages() {
                   </a>
                   <button
                     onClick={() => handleDelete(msg._id)}
-                    className="p-1.5 text-red-500 hover:bg-red-50 transition-colors"
+                    className="admin-delete"
                     title="Delete message"
                   >
                     <FiTrash2 className="w-4 h-4" />

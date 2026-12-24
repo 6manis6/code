@@ -76,6 +76,9 @@ Before you begin, ensure you have the following installed:
    ADMIN_USERNAME=admin
    ADMIN_PASSWORD=choose_a_long_password
 
+   # Your real address, for Google and link previews. Set it before building.
+   SITE_URL=https://your-domain.com
+
    # 10% signup bonus (see SETUP.md)
    BONUS_SECRET=a_long_random_string
    IP_HEADER=

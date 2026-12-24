@@ -6,12 +6,13 @@ import { notifyStatus } from "@/lib/notify";
 
 export async function DELETE(
   _request: NextRequest,
-  { params }: { params: { id: string } },
+  { params }: { params: Promise<{ id: string }> },
 ) {
   try {
+    const { id } = await params;
     await dbConnect();
 
-    const order = await Order.findByIdAndDelete(params.id);
+    const order = await Order.findByIdAndDelete(id);
 
     if (!order) {
       return NextResponse.json(
@@ -39,9 +40,10 @@ const fail = (error: string, status: number) =>
 
 export async function PATCH(
   request: NextRequest,
-  { params }: { params: { id: string } },
+  { params }: { params: Promise<{ id: string }> },
 ) {
   try {
+    const { id } = await params;
     await dbConnect();
 
     const { status, paid, note } = await request.json();
@@ -58,24 +60,24 @@ export async function PATCH(
     // Each stock move is claimed in one update, so two clicks cannot move it twice.
     if (status === "cancelled") {
       const cancelled = await Order.findOneAndUpdate(
-        { _id: params.id, status: { $ne: "cancelled" } },
+        { _id: id, status: { $ne: "cancelled" } },
         { stockReturned: true },
       );
       if (cancelled && !cancelled.stockReturned) await returnStock(cancelled.items);
     } else if (status !== undefined) {
       const reopened = await Order.findOneAndUpdate(
-        { _id: params.id, stockReturned: true },
+        { _id: id, stockReturned: true },
         { stockReturned: false },
       );
       if (reopened && !(await takeStock(reopened.items))) {
-        await Order.updateOne({ _id: params.id }, { stockReturned: true });
+        await Order.updateOne({ _id: id }, { stockReturned: true });
         return fail("Not enough stock to reopen this order", 409);
       }
     }
 
     // the old copy comes back from the same write, so two clicks send one email
-    const before = await Order.findByIdAndUpdate(params.id, changes, { runValidators: true });
-    const order = before && (await Order.findById(params.id));
+    const before = await Order.findByIdAndUpdate(id, changes, { runValidators: true });
+    const order = before && (await Order.findById(id));
 
     if (!order) return fail("Order not found", 404);
     if (order.status !== before.status) await notifyStatus(order);

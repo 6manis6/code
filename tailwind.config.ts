@@ -43,6 +43,12 @@ const config: Config = {
           card: "#1a1a1a",
         },
       },
+      // no fill mode: nothing stays transformed afterwards, so fixed things inside keep working
+      keyframes: {
+        pop: { from: { opacity: "0", transform: "translateY(24px) scale(0.96)" } },
+        page: { from: { opacity: "0", transform: "translateY(12px)" } },
+      },
+      animation: { pop: "pop 0.3s ease-out", page: "page 0.4s ease-out" },
       fontFamily: {
         sans: ["Inter", "Arial", "Helvetica", "sans-serif"],
         display: ["Bangers", "cursive"],

@@ -21,7 +21,7 @@ export async function rateLimit(headers: Headers, name: string, max: number, min
   const hit = await Hit.findOneAndUpdate(
     { _id: `${name}:${ip ?? "unknown"}:${window}` },
     { $inc: { count: 1 }, $setOnInsert: { expiresAt: new Date((window + 1) * size) } },
-    { upsert: true, new: true },
+    { upsert: true, returnDocument: "after" },
   );
   if (hit.count <= (ip ? max : max * 10)) return null;
   return NextResponse.json(

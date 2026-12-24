@@ -16,9 +16,9 @@ export function salesSummary(orders: SoldOrder[], now = new Date()) {
   const sum = (list: SoldOrder[]) => list.reduce((total, o) => total + o.totalAmount, 0);
   const units = new Map<string, { name: string; quantity: number }>();
   for (const item of sold.flatMap((o) => o.items)) {
-    const row = units.get(item.productId) ?? { name: item.productName.replace(/ \([^)]*\)$/, ""), quantity: 0 };
+    const row = units.get(item.productId ?? item.productName) ?? { name: item.productName.replace(/ \([^)]*\)$/, ""), quantity: 0 };
     row.quantity += item.quantity;
-    units.set(item.productId, row);
+    units.set(item.productId ?? item.productName, row);
   }
   return {
     today: sum(sold.filter((o) => nepalDay(o.createdAt) === today)),

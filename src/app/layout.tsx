@@ -3,11 +3,21 @@ import "./globals.css";
 import { Toaster } from "react-hot-toast";
 import { CartProvider } from "@/contexts/CartContext";
 import SignupPopup from "@/components/SignupPopup";
+import WhatsAppChat from "@/components/WhatsAppChat";
+import { SITE_URL } from "@/lib/seo";
+import { LanguageProvider } from "@/contexts/LanguageContext";
 
 export const metadata: Metadata = {
-  title: "Kurama Collections - Custom T-shirts, Mugs and Anime Merch",
+  metadataBase: new URL(SITE_URL),
+  title: {
+    default: "Custom T-shirt and Mug Printing in Nepal | Kurama Collections",
+    template: "%s | Kurama Collections",
+  },
   description:
-    "DTF T-shirt and mug printing, anime collectibles. Delivery all over Nepal.",
+    "Order custom DTF T-shirts and mugs with your own design, or shop ready-made prints and anime collectibles. Delivery all over Nepal.",
+  alternates: { canonical: "./" }, // each page's own address
+  openGraph: { siteName: "Kurama Collections", images: ["/shop/hero.jpg"] },
+  icons: { icon: "/kc-small.png" },
 };
 
 export default function RootLayout({
@@ -26,11 +36,14 @@ export default function RootLayout({
         />
       </head>
       <body>
-        <CartProvider>
-          {children}
-          <SignupPopup />
-          <Toaster position="top-center" />
-        </CartProvider>
+        <LanguageProvider>
+          <CartProvider>
+            {children}
+            <SignupPopup />
+            <WhatsAppChat />
+            <Toaster position="top-center" />
+          </CartProvider>
+        </LanguageProvider>
       </body>
     </html>
   );

@@ -7,9 +7,10 @@ import {
   FiPackage,
   FiShoppingCart,
   FiImage,
-  FiPlus,
   FiLogOut,
   FiMail,
+  FiStar,
+  FiPrinter,
   FiMenu,
   FiX,
 } from "react-icons/fi";
@@ -20,11 +21,9 @@ const navItems = [
   { href: "/admin/products", label: "Products", icon: FiPackage },
   { href: "/admin/orders", label: "Orders", icon: FiShoppingCart },
   { href: "/admin/messages", label: "Messages", icon: FiMail },
-  { href: "/admin/add-order", label: "Add Order", icon: FiPlus },
-  { href: "/admin/custom-printing", label: "Custom printing", icon: FiImage },
-  { href: "/admin/reviews", label: "Reviews", icon: FiMail },
+  { href: "/admin/custom-printing", label: "Custom printing", icon: FiPrinter },
+  { href: "/admin/reviews", label: "Reviews", icon: FiStar },
   { href: "/admin/banner", label: "Banner", icon: FiImage },
-  { href: "/admin/add-product", label: "Add Product", icon: FiPlus },
 ];
 
 export default function AdminLayout({
@@ -53,7 +52,7 @@ export default function AdminLayout({
   };
 
   return (
-    <div className="min-h-screen bg-gray-100 md:flex">
+    <div className="min-h-screen bg-white md:flex">
       {/* Mobile top bar */}
       <header className="md:hidden sticky top-0 z-40 bg-white/95 backdrop-blur border-b">
         <div className="flex items-center justify-between px-4 py-3">
@@ -117,7 +116,7 @@ export default function AdminLayout({
         {/* Nav */}
         <nav className="flex-1 p-4 space-y-1">
           {navItems.map(({ href, label, icon: Icon }) => {
-            const active = pathname === href;
+            const active = pathname === href || (href === "/admin/orders" && pathname === "/admin/add-order");
             return (
               <Link
                 key={href}
@@ -149,7 +148,9 @@ export default function AdminLayout({
       </aside>
 
       {/* Main content */}
-      <main className="flex-1 overflow-auto p-4 sm:p-6 lg:p-8">{children}</main>
+      <main className="flex-1 overflow-auto p-4 sm:p-6 lg:p-8">
+          <div className="max-w-5xl">{children}</div>
+        </main>
     </div>
   );
 }

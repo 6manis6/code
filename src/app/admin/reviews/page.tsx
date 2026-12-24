@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import axios from "axios";
+import { FiTrash2 } from "react-icons/fi";
 import toast from "react-hot-toast";
 
 export default function AdminReviews() {
@@ -24,8 +25,8 @@ export default function AdminReviews() {
   };
 
   return (
-    <div className="max-w-3xl text-neutral-900">
-      <h1 className="text-2xl font-bold">Reviews</h1>
+    <div className="text-neutral-900">
+      <h1 className="admin-title">Reviews</h1>
       {reviews?.length === 0 && <p className="py-16 text-center text-neutral-500">No reviews yet.</p>}
       <div className="mt-4 space-y-3">
         {reviews?.map((r) => (
@@ -36,8 +37,8 @@ export default function AdminReviews() {
               <button className="font-semibold underline" onClick={() => act(axios.patch("/api/admin/reviews", { id: r._id, approved: !r.approved }))}>
                 {r.approved ? "Hide" : "Approve"}
               </button>
-              <button className="text-red-600 underline" onClick={() => confirm("Delete this review?") && act(axios.delete(`/api/admin/reviews?id=${r._id}`))}>
-                Delete
+              <button className="admin-delete" onClick={() => confirm("Delete this review?") && act(axios.delete(`/api/admin/reviews?id=${r._id}`))}>
+                <FiTrash2 className="h-4 w-4" aria-hidden /> Delete
               </button>
             </div>
           </article>

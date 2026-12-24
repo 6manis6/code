@@ -2,16 +2,6 @@ import { NextRequest, NextResponse } from "next/server";
 import dbConnect from "@/lib/mongodb";
 import Banner from "@/models/Banner";
 
-const DEFAULT_SLIDE = {
-  imageUrl: "",
-  badgeText: "LIVE NEWS",
-  title: "BREAKING:",
-  titleHighlight: "JOURNAL WITH WITCH",
-  subtitle: "New Episodes Airing Now! Score: 8.64/10",
-  buttonText: "WATCH TRAILER",
-  buttonLink: "#",
-};
-
 // without this the build freezes the route: stale banners, and every save answered 405
 export const dynamic = "force-dynamic";
 
@@ -25,37 +15,31 @@ export async function GET() {
     // regardless of the current Mongoose schema.
     const raw = await Banner.findOne().lean<Record<string, unknown>>();
 
-    if (!raw) {
-      // First ever run — seed a default slide
-      const created = await Banner.create({
-        slides: [DEFAULT_SLIDE],
-        intervalMs: 5000,
-      });
-      return NextResponse.json({ success: true, data: created });
+    const hasSlides = Array.isArray(raw?.slides) && (raw.slides as unknown[]).length > 0;
+    // nothing of admin's own: the homepage shows its built-in banners
+    if (!raw || (!hasSlides && !raw.imageUrl)) {
+      return NextResponse.json({ success: true, data: { slides: [], intervalMs: raw?.intervalMs ?? 5000 } });
     }
 
     // If the stored document is in the OLD single-banner format
-    // (has top-level imageUrl/badgeText but no slides array), migrate it.
-    const hasSlides =
-      Array.isArray(raw.slides) && (raw.slides as unknown[]).length > 0;
-
+    // (has top-level imageUrl but no slides array), migrate it.
     if (!hasSlides) {
-      // Build a slide from whatever legacy fields exist, then overwrite the doc.
+      const text = (key: string) => (raw[key] as string) || "";
       const migratedSlide = {
-        imageUrl: (raw.imageUrl as string) || "",
-        badgeText: (raw.badgeText as string) || DEFAULT_SLIDE.badgeText,
-        title: (raw.title as string) || DEFAULT_SLIDE.title,
-        titleHighlight:
-          (raw.titleHighlight as string) || DEFAULT_SLIDE.titleHighlight,
-        subtitle: (raw.subtitle as string) || DEFAULT_SLIDE.subtitle,
-        buttonText: (raw.buttonText as string) || DEFAULT_SLIDE.buttonText,
-        buttonLink: (raw.buttonLink as string) || DEFAULT_SLIDE.buttonLink,
+        imageUrl: text("imageUrl"),
+        badgeText: text("badgeText"),
+        title: text("title"),
+        titleHighlight: text("titleHighlight"),
+        subtitle: text("subtitle"),
+        buttonText: text("buttonText"),
+        buttonLink: text("buttonLink") || "#",
       };
 
       const migrated = await Banner.findOneAndUpdate(
         {},
-        { $set: { slides: [migratedSlide], intervalMs: 5000 } },
-        { new: true },
+        // the old picture moves into the slide, so deleting the slide does not bring it back
+        { $set: { slides: [migratedSlide], intervalMs: 5000 }, $unset: { imageUrl: 1 } },
+        { returnDocument: "after", strict: false },
       );
       return NextResponse.json({ success: true, data: migrated });
     }

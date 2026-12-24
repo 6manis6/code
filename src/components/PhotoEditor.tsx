@@ -8,7 +8,13 @@ import { shrinkPhoto } from "@/lib/shrink";
 
 export async function uploadImage(file: File): Promise<string> {
   const form = new FormData();
-  form.append("image", await shrinkPhoto(file));
+  const photo = await shrinkPhoto(file);
+  // Vercel refuses request bodies over 4.5 MB
+  if (photo.size > 4_000_000) {
+    toast.error("This file is over 4 MB. Use a smaller one.");
+    throw new Error("File too big");
+  }
+  form.append("image", photo);
   const res = await axios.post("/api/upload", form);
   return res.data.data.url;
 }

@@ -1,44 +1,39 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef } from "react";
+import Link from "next/link";
 import { usePathname } from "next/navigation";
-import axios from "axios";
+import { useLang } from "@/contexts/LanguageContext";
 
 const SEEN = "kc_signup_popup";
 
 export default function SignupPopup() {
   const dialog = useRef<HTMLDialogElement>(null);
-  const [email, setEmail] = useState("");
-  const [code, setCode] = useState("");
-  const [step, setStep] = useState<"email" | "code" | "done">("email");
-  const [error, setError] = useState("");
-  const [busy, setBusy] = useState(false);
   const pathname = usePathname();
-  const hidden = pathname.startsWith("/admin") || pathname === "/cart" || pathname === "/account";
+  const firstPage = useRef(pathname);
+  const { t } = useLang();
+  const hidden = pathname.startsWith("/admin") || ["/cart", "/account", "/design"].includes(pathname);
 
   useEffect(() => {
-    if (hidden || localStorage.getItem(SEEN) || dialog.current?.open) return;
-    dialog.current?.showModal();
-  }, [hidden]);
+    // it lives in the layout, so it has to close itself when the visitor moves to a page without it
+    if (hidden) return dialog.current?.close();
+    const show = () => {
+      if (!localStorage.getItem(SEEN) && !dialog.current?.open) dialog.current?.showModal();
+    };
+    // let visitors look around first: wait for a second page, or half of this one
+    if (pathname !== firstPage.current) return show();
+    const onScroll = () => {
+      const page = document.documentElement;
+      if (window.scrollY < (page.scrollHeight - window.innerHeight) / 2) return;
+      window.removeEventListener("scroll", onScroll);
+      show();
+    };
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, [hidden, pathname]);
 
   const close = () => dialog.current?.close();
-
-  const submit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setBusy(true);
-    setError("");
-    try {
-      await axios.post("/api/signup", step === "code" ? { email, code } : { email });
-      setStep(step === "email" ? "code" : "done");
-    } catch (err) {
-      setError((axios.isAxiosError(err) && err.response?.data?.error) || "Something went wrong");
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  const input = "h-12 w-full border border-neutral-500 px-4";
-  const button = "h-12 w-full text-sm font-semibold uppercase";
+  const button = "flex h-12 w-full items-center justify-center text-sm font-semibold uppercase";
 
   return (
     <dialog
@@ -49,33 +44,21 @@ export default function SignupPopup() {
     >
       <div className="grid md:grid-cols-[2fr_1fr]">
         <div className="px-6 py-12 text-center sm:px-10">
-          <h2 id="signup-title" className="text-3xl">Get 10% off your first order.</h2>
+          <h2 id="signup-title" className="text-3xl">{t("Get 10% off your first order.")}</h2>
           <p className="mt-3 text-neutral-700">
-            {step === "email" && "Sign up with your email for 10% off DTF prints, custom mugs and more from Kurama."}
-            {step === "code" && `Enter the 6-digit code we sent to ${email}.`}
-            {step === "done" && "You're signed up. Order with the same email and your 10% is checked at checkout."}
+            {t("Create an account and order with the same email for 10% off DTF prints, custom mugs and more from Kurama.")}
           </p>
-          {step !== "done" && (
-            <form onSubmit={submit} className="mt-5 space-y-3">
-              {step === "email" ? (
-                <input key="email" type="email" required autoComplete="email" aria-label="Email" placeholder="Email" value={email} onChange={(e) => setEmail(e.target.value)} className={input} />
-              ) : (
-                <input key="code" required inputMode="numeric" autoComplete="one-time-code" maxLength={6} aria-label="Code" placeholder="Code" value={code} onChange={(e) => setCode(e.target.value)} className={input} />
-              )}
-              {error && <p role="alert" className="text-sm text-red-700">{error}</p>}
-              <button disabled={busy} className={`${button} bg-black text-white disabled:opacity-50`}>
-                {busy ? "Please wait..." : step === "email" ? "Sign up" : "Confirm"}
-              </button>
-            </form>
-          )}
+          <Link href="/account?create" onClick={close} className={`${button} mt-5 bg-black text-white`}>
+            {t("Create account")}
+          </Link>
           <button type="button" onClick={close} className={`${button} mt-3 border border-neutral-500 text-neutral-700`}>
-            {step === "done" ? "Start shopping" : "No thanks"}
+            {t("No thanks")}
           </button>
         </div>
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img loading="lazy" src="/shop/hero.jpg" alt="" className="hidden h-full w-full object-cover md:block" />
       </div>
-      <button type="button" onClick={close} aria-label="Close" className="absolute right-3 top-3 h-9 w-9 rounded-full bg-white/90 text-2xl leading-none">
+      <button type="button" onClick={close} aria-label={t("Close")} className="absolute right-3 top-3 h-9 w-9 rounded-full bg-white/90 text-2xl leading-none">
         ×
       </button>
     </dialog>

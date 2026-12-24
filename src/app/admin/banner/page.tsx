@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import axios from "axios";
 import toast from "react-hot-toast";
 import { uploadImage } from "@/components/PhotoEditor";
+import { BannerPreview } from "@/components/HeroBanner";
 import {
   FiImage,
   FiPlus,
@@ -81,7 +82,7 @@ export default function AdminBanner() {
   };
 
   const handleDeleteSlide = (idx: number) => {
-    if (!confirm(`Delete slide #${idx + 1}?`)) return;
+    if (!confirm(`Delete slide #${idx + 1}? Press Save afterwards to update the shop.`)) return;
     setBannerSlides((prev) => prev.filter((_, i) => i !== idx));
     setExpandedSlideIdx((prev) =>
       prev === idx ? null : prev !== null && prev > idx ? prev - 1 : prev,
@@ -97,7 +98,7 @@ export default function AdminBanner() {
     setUploadingSlideIdx(idx);
     try {
       updateSlide(idx, { imageUrl: await uploadImage(file) });
-      toast.success("Image uploaded! Click Save Banner to apply.");
+      toast.success("Image uploaded! Click Save banner to apply.");
     } catch {
       toast.error("Image upload failed");
     } finally {
@@ -128,14 +129,14 @@ export default function AdminBanner() {
   return (
     <div>
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-6 sm:mb-8">
-        <h1 className="text-2xl sm:text-3xl font-bold">
+        <h1 className="admin-title">
           Banner
         </h1>
         <button
           onClick={handleAddSlide}
-          className="bg-neutral-900 text-white px-5 py-2 font-semibold hover:bg-neutral-700 inline-flex w-full sm:w-auto justify-center items-center gap-2"
+          className="admin-button w-full sm:w-auto"
         >
-          <FiPlus /> Add Slide
+          <FiPlus /> Add slide
         </button>
       </div>
 
@@ -178,7 +179,7 @@ export default function AdminBanner() {
           <div className="text-center py-12 border-2 border-dashed border-gray-300 mb-6">
             <FiImage className="mx-auto w-10 h-10 text-gray-300 mb-3" />
             <p className="text-gray-500">
-              No slides yet — click <strong>Add Slide</strong> to get started.
+              The homepage shows the T-shirt banner. <strong>Add slide</strong> replaces only that top banner until you delete your slides.
             </p>
           </div>
         ) : (
@@ -228,7 +229,7 @@ export default function AdminBanner() {
                   </button>
                   <button
                     onClick={() => handleDeleteSlide(idx)}
-                    className="p-1.5 rounded hover:bg-red-100 text-red-500 transition-colors"
+                    className="admin-delete"
                     aria-label="Delete slide"
                   >
                     <FiTrash2 className="w-4 h-4" />
@@ -238,6 +239,8 @@ export default function AdminBanner() {
                 {/* Expanded editor */}
                 {expandedSlideIdx === idx && (
                   <div className="p-4 border-t space-y-4">
+                    <BannerPreview slide={slide} />
+
                     {/* Image upload */}
                     <div>
                       <label className="block text-sm font-medium mb-2">
@@ -350,9 +353,9 @@ export default function AdminBanner() {
         <button
           onClick={handleSaveBanner}
           disabled={bannerSaving}
-          className="bg-neutral-900 text-white px-5 py-2 font-semibold hover:bg-neutral-700 disabled:opacity-50"
+          className="admin-button"
         >
-          {bannerSaving ? "Saving…" : "Save Banner"}
+          {bannerSaving ? "Saving…" : "Save banner"}
         </button>
       </div>
     </div>

@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import axios from "axios";
+import { money } from "@/lib/shop";
 import toast from "react-hot-toast";
 import {
   FiPlus,
@@ -167,8 +168,8 @@ export default function AdminProducts() {
     e.preventDefault();
     if (!editProduct) return;
 
-    if (editCurrentPrice >= editOriginalPrice) {
-      toast.error("Current price must be lower than original price");
+    if (editCurrentPrice > editOriginalPrice) {
+      toast.error("The price cannot be higher than the old price");
       return;
     }
 
@@ -184,7 +185,8 @@ export default function AdminProducts() {
         price: Number(editForm.currentPrice),
         originalPrice: Number(editForm.originalPrice),
         category: editForm.category,
-        stock: Number(editForm.stock),
+        // sent only when edited, or saving would undo sales made while this form was open
+        ...(Number(editForm.stock) !== editProduct.stock && { stock: Number(editForm.stock) }),
         featured: editForm.featured,
         image: imageUrl,
         ...photos,
@@ -207,14 +209,14 @@ export default function AdminProducts() {
   return (
     <div>
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-6 sm:mb-8">
-        <h1 className="text-2xl sm:text-3xl font-bold">
+        <h1 className="admin-title">
           Products
         </h1>
         <Link
           href="/admin/add-product"
-          className="bg-neutral-900 text-white px-5 py-2 font-semibold hover:bg-neutral-700 inline-flex w-full sm:w-auto justify-center items-center gap-2"
+          className="admin-button w-full sm:w-auto"
         >
-          <FiPlus /> Add Product
+          <FiPlus /> Add product
         </Link>
       </div>
 
@@ -257,11 +259,11 @@ export default function AdminProducts() {
                     </p>
                     <div className="mt-1">
                       <span className="font-semibold text-neutral-900">
-                        NPR {product.price.toLocaleString("en-IN")}
+                        {money(product.price)}
                       </span>
                       {product.originalPrice > product.price && (
                         <span className="ml-2 text-xs line-through text-gray-500">
-                          NPR {product.originalPrice.toLocaleString("en-IN")}
+                          {money(product.originalPrice)}
                         </span>
                       )}
                     </div>
@@ -296,7 +298,7 @@ export default function AdminProducts() {
                   </button>
                   <button
                     onClick={() => handleDelete(product._id)}
-                    className="flex-1 flex items-center justify-center gap-1.5 text-red-500 border border-red-200 py-2 text-sm font-medium"
+                    className="admin-delete flex-1 border border-red-200"
                   >
                     <FiTrash2 className="w-4 h-4" /> Delete
                   </button>
@@ -357,12 +359,11 @@ export default function AdminProducts() {
                       <td className="px-6 py-4 text-gray-600 font-medium">
                         <div className="flex flex-col">
                           <span className="font-semibold text-neutral-900">
-                            NPR {product.price.toLocaleString("en-IN")}
+                            {money(product.price)}
                           </span>
                           {product.originalPrice > product.price && (
                             <span className="text-xs line-through text-gray-500">
-                              NPR{" "}
-                              {product.originalPrice.toLocaleString("en-IN")}
+                              {money(product.originalPrice)}
                             </span>
                           )}
                         </div>
@@ -401,7 +402,7 @@ export default function AdminProducts() {
                           </button>
                           <button
                             onClick={() => handleDelete(product._id)}
-                            className="flex items-center gap-1.5 text-red-500 hover:text-red-700 text-sm font-medium transition-colors"
+                            className="admin-delete"
                           >
                             <FiTrash2 className="w-4 h-4" /> Delete
                           </button>

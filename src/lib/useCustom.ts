@@ -10,7 +10,7 @@ export function useCustom(): Custom {
     axios
       .get("/api/settings")
       .then((res) => setCustom(res.data.data))
-      .catch(() => {}); // the defaults keep the shop usable
+      .catch(() => setCustom({ ...CUSTOM_DEFAULTS })); // the defaults keep the shop usable
   }, []);
   return custom;
 }

@@ -8,15 +8,17 @@ import { useCart } from "@/contexts/CartContext";
 import { FiTrash2, FiMinus, FiPlus } from "react-icons/fi";
 import axios from "axios";
 import toast from "react-hot-toast";
-import { PAYMENTS, money, options, photosFor, whatsappLink } from "@/lib/shop";
+import { PAYMENTS, maxUnits, money, options, photosFor, whatsappLink } from "@/lib/shop";
 import { DISTRICTS } from "@/lib/nepal";
 import SuggestInput from "@/components/SuggestInput";
+import { useLang } from "@/contexts/LanguageContext";
 
 export const dynamic = "force-dynamic";
 
 function CartContent() {
-  const { cart, removeFromCart, updateQuantity, getTotalPrice, clearCart } =
+  const { cart, removeFromCart, updateQuantity, getTotalPrice, clearCart, refreshCart } =
     useCart();
+  const { t } = useLang();
   const [showCheckout, setShowCheckout] = useState(false);
   const [customerName, setCustomerName] = useState("");
   const [customerPhone, setCustomerPhone] = useState("");
@@ -43,11 +45,13 @@ function CartContent() {
     }
   }, []);
 
+  useEffect(refreshCart, [refreshCart]);
+
   const handleCheckout = async (e: React.FormEvent) => {
     e.preventDefault();
 
     if (cart.length === 0) {
-      toast.error("Your cart is empty");
+      toast.error(t("Your cart is empty"));
       return;
     }
 
@@ -56,7 +60,7 @@ function CartContent() {
     );
     if (overstockItem) {
       toast.error(
-        `${overstockItem.product.name} has only ${overstockItem.product.stock} left in stock.`,
+        t("{name} has only {n} left in stock.", { name: overstockItem.product.name, n: overstockItem.product.stock }),
       );
       return;
     }
@@ -89,9 +93,9 @@ function CartContent() {
       const res = await axios.post("/api/orders", orderData);
       const { totalAmount, discount } = res.data.data;
       const discountNote = discount
-        ? `10% signup discount taken off: ${money(discount)}. Total before delivery: ${money(totalAmount)}. `
+        ? t("10% signup discount taken off: {discount}. Total before delivery: {total}.", { discount: money(discount), total: money(totalAmount) })
         : signedUp
-          ? `The 10% signup discount did not apply to this order. Total before delivery: ${money(totalAmount)}. `
+          ? t("The 10% signup discount did not apply to this order. Total before delivery: {total}.", { total: money(totalAmount) })
           : "";
 
       // phone, email and full address stay out of the link; the shop has them in the saved order
@@ -110,9 +114,14 @@ function CartContent() {
         ]),
       );
 
-      toast.success("Order placed successfully!");
+      toast.success(t("Order placed successfully!"));
       setOrderPlacedMessage(
-        `Order placed. ${discountNote}One last step: send it to us on WhatsApp. We confirm the delivery charge, then you pay by ${payment}. ${PAYMENTS[payment]}`,
+        [
+          t("Order placed."),
+          discountNote,
+          t("One last step: send it to us on WhatsApp. We confirm the delivery charge, then you pay by bank transfer."),
+          PAYMENTS[payment],
+        ].filter(Boolean).join(" "),
       );
       clearCart();
       setShowCheckout(false);
@@ -128,7 +137,8 @@ function CartContent() {
         axios.isAxiosError(error) && error.response?.data?.error
           ? error.response.data.error
           : "Failed to place order";
-      toast.error(message);
+      toast.error(t(message));
+      refreshCart();
       console.error(error);
     } finally {
       setLoading(false);
@@ -157,7 +167,7 @@ function CartContent() {
       <Header />
 
       <main className="flex-grow w-full max-w-6xl mx-auto px-3 py-6 sm:px-6">
-        <h1 className="mb-4 text-2xl font-bold">{showCheckout ? "Checkout" : "Your bag"}</h1>
+        <h1 className="mb-4 text-2xl font-bold">{t(showCheckout ? "Checkout" : "Your bag")}</h1>
 
         {orderPlacedMessage && (
           <div className="mb-6 rounded border border-green-300 bg-green-50 p-4 text-green-800">
@@ -168,7 +178,7 @@ function CartContent() {
               rel="noopener noreferrer"
               className="mt-3 block w-fit rounded-full bg-neutral-900 px-8 py-3 font-bold text-white"
             >
-              Send on WhatsApp
+              {t("Send on WhatsApp")}
             </a>
           </div>
         )}
@@ -176,12 +186,12 @@ function CartContent() {
         {cart.length === 0 ? (
           !orderPlacedMessage && (
             <div className="py-12 text-center">
-              <p className="mb-4 text-xl text-neutral-600">Your bag is empty</p>
+              <p className="mb-4 text-xl text-neutral-600">{t("Your bag is empty")}</p>
               <button
                 onClick={() => router.push("/collections")}
                 className="rounded-full bg-primary px-8 py-3 font-semibold text-neutral-900 hover:bg-primary-dark"
               >
-                Continue shopping
+                {t("Continue shopping")}
               </button>
             </div>
           )
@@ -191,14 +201,14 @@ function CartContent() {
               {showCheckout && (
                 <form id="checkout" onSubmit={handleCheckout} className="space-y-4">
                   <fieldset className={step}>
-                    <legend className="px-1 font-bold">1. Delivery address</legend>
+                    <legend className="px-1 font-bold">{t("1. Delivery address")}</legend>
                     <div className="grid gap-3 sm:grid-cols-2">
                       {fields.map((f) =>
                         f.options ? (
-                          <SuggestInput key={f.label} label={f.label} value={f.value} options={f.options} onChange={f.set} />
+                          <SuggestInput key={f.label} label={t(f.label)} value={f.value} options={f.options} onChange={f.set} />
                         ) : (
                         <label key={f.label} className={`text-sm font-semibold ${f.wide ? "sm:col-span-2" : ""}`}>
-                          {f.label}
+                          {t(f.label)}
                           <input
                             type={f.type}
                             value={f.value}
@@ -212,7 +222,7 @@ function CartContent() {
                     </div>
                   </fieldset>
                   <fieldset className={step}>
-                    <legend className="px-1 font-bold">2. Payment</legend>
+                    <legend className="px-1 font-bold">{t("2. Payment")}</legend>
                     <div className="grid gap-2 sm:grid-cols-2">
                       {(Object.keys(PAYMENTS) as (keyof typeof PAYMENTS)[]).map((name) => (
                         <label key={name} className="flex items-center gap-3 rounded border border-neutral-300 p-3 has-[:checked]:border-primary has-[:checked]:bg-orange-50">
@@ -223,7 +233,7 @@ function CartContent() {
                             onChange={() => setPayment(name)}
                             className="accent-neutral-900"
                           />
-                          {name}
+                          {t(name)}
                         </label>
                       ))}
                     </div>
@@ -232,7 +242,7 @@ function CartContent() {
               )}
 
               <div className={step}>
-                {showCheckout && <h2 className="mb-2 font-bold">3. Your items</h2>}
+                {showCheckout && <h2 className="mb-2 font-bold">{t("3. Your items")}</h2>}
                 {cart.map((item) => (
                   <div key={`${item.product._id}-${item.size ?? ""}-${item.color ?? ""}`} className="flex gap-3 border-b border-neutral-200 py-3 last:border-0">
                     {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -246,7 +256,7 @@ function CartContent() {
                       <div className="mt-2 flex flex-wrap items-center gap-3 text-sm">
                         <div className="flex items-center rounded-full border-2 border-primary">
                           <button
-                            aria-label="One less"
+                            aria-label={t("One less")}
                             onClick={() => updateQuantity(item.product._id, item.quantity - 1, item.size, item.color)}
                             className="px-3 py-1"
                           >
@@ -254,10 +264,10 @@ function CartContent() {
                           </button>
                           <span className="px-2 font-semibold">{item.quantity}</span>
                           <button
-                            aria-label="One more"
+                            aria-label={t("One more")}
                             onClick={() => {
                               if (!updateQuantity(item.product._id, item.quantity + 1, item.size, item.color)) {
-                                toast.error(`Only ${item.product.stock} in stock.`);
+                                toast.error(t("You can order up to {n} of this.", { n: maxUnits(item.product.stock) }));
                               }
                             }}
                             className="px-3 py-1"
@@ -269,7 +279,7 @@ function CartContent() {
                           onClick={() => removeFromCart(item.product._id, item.size, item.color)}
                           className="inline-flex items-center gap-1 text-neutral-600 hover:text-red-700"
                         >
-                          <FiTrash2 /> Delete
+                          <FiTrash2 /> {t("Delete")}
                         </button>
                       </div>
                     </div>
@@ -281,21 +291,21 @@ function CartContent() {
             <aside className="rounded border border-neutral-200 p-4 lg:sticky lg:top-24">
               <dl className="space-y-1 text-sm">
                 <div className="flex justify-between gap-3">
-                  <dt>Items</dt>
+                  <dt>{t("Items")}</dt>
                   <dd>{money(getTotalPrice())}</dd>
                 </div>
                 <div className="flex justify-between gap-3">
-                  <dt>Delivery</dt>
-                  <dd className="text-right">Confirmed on WhatsApp</dd>
+                  <dt>{t("Delivery")}</dt>
+                  <dd className="text-right">{t("Confirmed on WhatsApp")}</dd>
                 </div>
                 <div className="flex justify-between gap-3 border-t border-neutral-200 pt-2 text-lg font-bold">
-                  <dt>Total before delivery</dt>
+                  <dt>{t("Total before delivery")}</dt>
                   <dd className="whitespace-nowrap">{money(getTotalPrice())}</dd>
                 </div>
               </dl>
               {signedUp && (
                 <p className="mt-2 text-sm text-neutral-600">
-                  Your 10% signup discount is checked when you place the order. It is for a first order only.
+                  {t("Your 10% signup discount is checked when you place the order. It is for a first order only.")}
                 </p>
               )}
               {showCheckout ? (
@@ -307,10 +317,10 @@ function CartContent() {
                     disabled={loading}
                     className="mt-4 w-full rounded-full bg-primary py-3 font-semibold text-neutral-900 hover:bg-primary-dark disabled:opacity-50"
                   >
-                    {loading ? "Placing order..." : "Place order"}
+                    {t(loading ? "Placing order..." : "Place order")}
                   </button>
                   <button onClick={() => setShowCheckout(false)} className="mt-2 w-full text-sm underline">
-                    Back to bag
+                    {t("Back to bag")}
                   </button>
                 </>
               ) : (
@@ -320,7 +330,7 @@ function CartContent() {
                   onClick={() => setShowCheckout(true)}
                   className="mt-4 w-full rounded-full bg-primary py-3 font-semibold text-neutral-900 hover:bg-primary-dark"
                 >
-                  Proceed to checkout
+                  {t("Proceed to checkout")}
                 </button>
               )}
             </aside>

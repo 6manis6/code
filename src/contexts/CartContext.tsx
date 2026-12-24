@@ -1,6 +1,8 @@
 "use client";
 
-import React, { createContext, useContext, useState, useEffect } from "react";
+import React, { createContext, useCallback, useContext, useState, useEffect } from "react";
+import axios from "axios";
+import { maxUnits } from "@/lib/shop";
 import { Product, CartItem } from "@/types";
 
 interface CartContextType {
@@ -14,6 +16,7 @@ interface CartContextType {
     color?: string,
   ) => boolean;
   clearCart: () => void;
+  refreshCart: () => void;
   getTotalItems: () => number;
   getTotalPrice: () => number;
 }
@@ -52,7 +55,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
 
     const line = cart.find((item) => isLine(item, product._id, size, color));
     const nextQuantity = (line?.quantity ?? 0) + quantity;
-    if (nextQuantity + otherUnits(product._id, size, color) > (product.stock ?? 0)) {
+    if (nextQuantity + otherUnits(product._id, size, color) > maxUnits(product.stock)) {
       return false;
     }
 
@@ -87,13 +90,24 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
     if (!line) {
       return true;
     }
-    if (quantity + otherUnits(productId, size, color) > (line.product.stock ?? 0)) {
+    if (quantity + otherUnits(productId, size, color) > maxUnits(line.product.stock)) {
       return false;
     }
 
     setCart(cart.map((item) => (item === line ? { ...item, quantity } : item)));
     return true;
   };
+
+  // The bag holds copies of products, so take today's price and stock. A deleted product shows as none left.
+  const refreshCart = useCallback(() => {
+    axios
+      .get("/api/products")
+      .then((res) => {
+        const now = new Map<string, Product>(res.data.data.map((p: Product) => [p._id, p]));
+        setCart((old) => old.map((item) => ({ ...item, product: now.get(item.product._id) ?? { ...item.product, stock: 0 } })));
+      })
+      .catch(() => {}); // the server checks price and stock again when ordering
+  }, []);
 
   const clearCart = () => {
     setCart([]);
@@ -118,6 +132,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
         removeFromCart,
         updateQuantity,
         clearCart,
+        refreshCart,
         getTotalItems,
         getTotalPrice,
       }}

@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { isValidObjectId } from "mongoose";
+import { getReviews } from "@/lib/catalog";
 import dbConnect from "@/lib/mongodb";
 import Order from "@/models/Order";
 import Review from "@/models/Review";
@@ -11,9 +12,7 @@ export async function GET(request: NextRequest) {
   const productId = request.nextUrl.searchParams.get("product");
   if (!isValidObjectId(productId)) return fail("Unknown product", 400);
   try {
-    await dbConnect();
-    const reviews = await Review.find({ productId, approved: true }).select("name rating text createdAt").sort({ createdAt: -1 }).limit(50);
-    return NextResponse.json({ success: true, data: reviews });
+    return NextResponse.json({ success: true, data: await getReviews(productId!) });
   } catch {
     return fail("Could not load reviews", 500);
   }

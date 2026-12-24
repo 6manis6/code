@@ -5,10 +5,11 @@ import { SESSION_COOKIE, isValidSession } from "@/lib/auth";
 const PUBLIC_API: Array<[string[], RegExp]> = [
   [["GET"], /^\/api\/products(\/[^/]+)?$/],
   [["GET"], /^\/api\/(banner|settings|my-orders)$/], // my-orders checks its own cookie
-  [["POST"], /^\/api\/(orders|contact)$/],
+  [["POST"], /^\/api\/(orders|orders\/custom|contact)$/],
   [["GET", "POST"], /^\/api\/reviews$/], // posting checks the customer cookie
   [["POST", "DELETE"], /^\/api\/admin\/login$/],
   [["GET", "POST", "DELETE"], /^\/api\/signup$/],
+  [["POST"], /^\/api\/account(\/login)?$/], // each checks a code cookie or a password
 ];
 
 export async function middleware(request: NextRequest) {

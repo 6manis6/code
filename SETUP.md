@@ -40,6 +40,7 @@ ADMIN_USERNAME=admin
 ADMIN_PASSWORD=choose_a_long_password
 BONUS_SECRET=a_long_random_string
 IP_HEADER=
+SITE_URL=https://your-domain.com
 ```
 
 `ADMIN_USERNAME` and `ADMIN_PASSWORD` are required: without them nobody can sign in to `/admin`.

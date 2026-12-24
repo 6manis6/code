@@ -5,7 +5,6 @@ const BonusSchema = new Schema(
   {
     email: { type: String, required: true, unique: true },
     phone: { type: String, required: true, unique: true },
-    ip: { type: String, required: true, unique: true }, // keyed hash, never the address itself
   },
   { timestamps: true },
 );

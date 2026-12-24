@@ -1,8 +1,12 @@
 import Link from "next/link";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
+import { T } from "@/contexts/LanguageContext";
 
-export const metadata = { title: "Delivery, returns and privacy - Kurama Collections" };
+export const metadata = {
+  title: "Delivery, returns and privacy",
+  description: "How delivery in Nepal, bank transfer, returns and your privacy work at Kurama Collections.",
+};
 
 // DRAFT business rules: the owner must confirm these before launch (see TODO.md).
 const SECTIONS = [
@@ -26,14 +30,14 @@ export default function Policies() {
     <div className="min-h-screen flex flex-col">
       <Header />
       <main className="mx-auto w-full max-w-2xl flex-grow px-4 pt-12">
-        <h1 className="text-4xl font-bold">Delivery, returns and privacy</h1>
+        <h1 className="text-4xl font-bold"><T>Delivery, returns and privacy</T></h1>
         {SECTIONS.map(([id, title, paragraphs]) => (
           <section key={id} id={id} className="mt-10 scroll-mt-28">
-            <h2 className="text-xl font-bold">{title}</h2>
-            {paragraphs.map((p) => <p key={p} className="mt-3 text-neutral-700">{p}</p>)}
+            <h2 className="text-xl font-bold"><T>{title}</T></h2>
+            {paragraphs.map((p) => <p key={p} className="mt-3 text-neutral-700"><T>{p}</T></p>)}
           </section>
         ))}
-        <p className="mt-10">Questions? <Link href="/contact" className="underline">Contact us</Link>.</p>
+        <p className="mt-10"><T>Questions?</T> <Link href="/contact" className="underline"><T>Contact us</T></Link></p>
       </main>
       <Footer />
     </div>

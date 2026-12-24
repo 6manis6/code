@@ -73,17 +73,16 @@ assert.deepEqual(both.map((x) => x.discount).sort(), [0, 100]);
 // same phone, new email and IP
 o = await order(`b${run}@x.co`, `+977 ${phone(2)}`, ip(3), await signUp(`b${run}@x.co`, ip(3)));
 assert.equal(o.discount, 0, "repeat phone");
-// same IP, new email and phone
+// same IP, new email and phone: phones on one mobile network often share an address
 o = await order(`c${run}@x.co`, phone(3), ip(2), await signUp(`c${run}@x.co`, ip(2)));
-assert.equal(o.discount, 0, "repeat IP");
+assert.equal(o.discount, 100, "shared IP");
 // an email that ordered before signing up
 o = await order(`plain${run}@x.co`, phone(4), ip(4), await signUp(`plain${run}@x.co`, ip(4)));
 assert.equal(o.discount, 0, "not a first order");
-// signed up as one email, ordering as another; a forged cookie; no IP
+// signed up as one email, ordering as another; a forged cookie
 const d = await signUp(`d${run}@x.co`, ip(5));
 assert.equal((await order(`e${run}@x.co`, phone(5), ip(5), d)).discount, 0, "other email");
 assert.equal((await order(`f${run}@x.co`, phone(6), ip(6), d.slice(0, -1) + "z")).discount, 0, "forged cookie");
-assert.equal((await order(`d${run}@x.co`, phone(7), undefined, d)).discount, 0, "no IP");
 // a clean new customer still gets it
 assert.equal((await order(`g${run}@x.co`, phone(8), ip(8), await signUp(`g${run}@x.co`, ip(8)))).discount, 100);
 // cancelling returns stock once, reopening takes it again, deleting an open order returns it
@@ -110,6 +109,21 @@ assert.equal((await colored("Blue")).status, 400, "unknown colour");
 const red = (await colored("Red")).data.items[0];
 assert.deepEqual([red.productName, red.productImage], ["Check tee (Red, M)", "/red.jpg"]);
 
+// a refused order says why and leaves the stock alone
+const tryOrder = (item, who = {}) => call("/api/orders", { ip: ip(20), body: { customerName: "Check", customerEmail: `j${run}@x.co`, customerPhone: "9811111111", district: "Jhapa", city: "Birtamod", wardNumber: "1", chowk: "x", payment: "Bank transfer", ...who, items: [{ productId: product._id, quantity: 1, ...item }] } });
+const full = await stock();
+assert.equal((await tryOrder({}, { customerPhone: "abc" })).status, 400, "phone");
+assert.equal((await tryOrder({ quantity: 21 })).status, 400, "too many");
+assert.equal((await tryOrder({ price: 900 })).status, 409, "old price");
+assert.equal((await tryOrder({ productId: tee._id, color: "Red" })).status, 400, "size needed");
+assert.equal(await stock(), full, "refused orders take nothing");
+// a space after the id once took the stock and then failed
+const spaced = await tryOrder({ productId: `${product._id} `, quantity: 2, price: 1000 });
+assert.deepEqual([spaced.status, await stock()], [201, full - 2]);
+// an edit that does not touch stock keeps it
+await call(`/api/products/${product._id}`, { method: "PUT", cookie: admin, body: { name: "Check mug" } });
+assert.equal(await stock(), full - 2);
+
 // my orders: only the signed-in email's, without the private note
 const mine = async (cookie) => call("/api/my-orders", { method: "GET", cookie });
 assert.equal((await mine()).status, 401);
@@ -130,7 +144,8 @@ const custom = (await call("/api/settings", { method: "GET" })).data;
 assert.equal(custom.mug.price, 250);
 assert.equal((await call("/api/settings", { method: "PUT", body: custom })).status, 401);
 assert.equal((await call("/api/settings", { method: "PUT", cookie: admin, body: { ...custom, mug: { ...custom.mug, price: -1 } } })).status, 400);
-assert.equal((await call("/api/settings", { method: "PUT", cookie: admin, body: { ...custom, mug: { ...custom.mug, price: 300 } } })).status, 200);
+assert.equal((await call("/api/settings", { method: "PUT", cookie: admin, body: { ...custom, mug: { ...custom.mug, price: 300, info: "11 oz ceramic" } } })).status, 200);
+assert.equal((await call("/api/settings", { method: "GET" })).data.mug.info, "11 oz ceramic");
 assert.equal((await call("/api/settings", { method: "GET" })).data.mug.price, 300);
 
 // admin can save banners on a built site, and the shop sees the change
@@ -153,6 +168,42 @@ const waiting = (await call("/api/admin/reviews", { method: "GET", cookie: admin
 await call("/api/admin/reviews", { method: "PATCH", cookie: admin, body: { id: waiting._id, approved: true } });
 const shown = await listed();
 assert.deepEqual([shown.length, shown[0].email], [1, undefined], "approved, without the email");
+
+// accounts: only a confirmed email can set a password, and then sign in with it
+const account = { firstName: "Sita", lastName: "Rai", password: "long-password" };
+assert.equal((await call("/api/account", { body: account })).status, 401, "unconfirmed email");
+const sita = await signUp(`sita${run}@x.co`, ip(11));
+assert.equal((await call("/api/account", { cookie: sita, body: { ...account, password: "short" } })).status, 400);
+assert.equal((await call("/api/account", { cookie: sita, body: account })).status, 200);
+const login = (password) => call("/api/account/login", { ip: ip(11), body: { email: `sita${run}@x.co`, password } });
+assert.equal((await login("not-it-at-all")).status, 401);
+const signedIn = await login("long-password");
+assert.equal(signedIn.status, 200);
+assert.equal((await call("/api/my-orders", { method: "GET", cookie: signedIn.cookie })).status, 200);
+
+// design your own: saved for admin with its size, priced by the server, no stock touched
+const design = { type: "tee", name: "Hari", phone: "9800000123", color: "Black", side: "Back", size: "L", widthCm: 25, place: "upper left", turn: 15, quantity: 2, price: 1 };
+assert.equal((await call("/api/orders/custom", { ip: ip(12), body: { ...design, size: "" } })).status, 400);
+assert.equal((await call("/api/orders/custom", { ip: ip(12), body: design })).status, 201);
+const designed = (await call("/api/orders", { method: "GET", cookie: admin })).data.find((o) => o.customerPhone === design.phone);
+assert.match(designed.items[0].productName, /Black, size L, back print, about 25 cm wide, placed upper left, turned 15°/);
+assert.equal(designed.totalAmount, 0);
+assert.equal((await patch(designed._id, { status: "cancelled" })).status, 200);
+assert.equal((await patch(designed._id, { status: "pending" })).status, 200);
+
+// print anything: saved for admin with the words the customer typed
+const job = { type: "other", item: "Sticker", text: "round, 5 cm", quantity: 500, name: "Maya", phone: "9800000456" };
+assert.equal((await call("/api/orders/custom", { ip: ip(13), body: { ...job, text: "" } })).status, 400);
+assert.equal((await call("/api/orders/custom", { ip: ip(13), body: job })).status, 201);
+
+// a card admin adds: customers design on it, priced from the card
+const hoodie = { id: "hoodie1", name: "Hoodie", image: "", price: 1500, maxCm: 30, info: "Fleece", enabled: true };
+assert.equal((await call("/api/settings", { method: "PUT", cookie: admin, body: { ...custom, items: [{ ...hoodie, name: "" }] } })).status, 400);
+assert.equal((await call("/api/settings", { method: "PUT", cookie: admin, body: { ...custom, items: [hoodie] } })).status, 200);
+const wanted = { type: "card", cardId: "hoodie1", name: "Nima", phone: "9800000789", widthCm: 25, quantity: 2 };
+assert.equal((await call("/api/orders/custom", { ip: ip(14), body: { ...wanted, cardId: "nope" } })).status, 409);
+assert.equal((await call("/api/orders/custom", { ip: ip(14), body: wanted })).status, 201);
+assert.equal((await call("/api/orders", { method: "GET", cookie: admin })).data.find((o) => o.customerPhone === wanted.phone).totalAmount, 3000);
 
 // resend too soon
 assert.equal((await call("/api/signup", { body: { email: `g${run}@x.co` }, ip: ip(8) })).status, 429);

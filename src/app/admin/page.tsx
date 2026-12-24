@@ -27,7 +27,7 @@ export default function AdminLogin() {
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gray-100 p-4">
+    <div className="min-h-screen flex items-center justify-center bg-white p-4">
       <div className="bg-white p-5 sm:p-8 border border-neutral-200 w-full max-w-md">
         <h1 className="text-2xl sm:text-3xl font-bold text-center mb-6 text-gray-800">
           Admin Login

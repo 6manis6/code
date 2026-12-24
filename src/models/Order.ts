@@ -3,17 +3,13 @@ import mongoose, { Schema, model, models } from "mongoose";
 const OrderItemSchema = new Schema({
   productId: {
     type: Schema.Types.ObjectId,
-    ref: "Product",
-    required: true,
+    ref: "Product", // empty for a "design your own" item
   },
   productName: {
     type: String,
     required: true,
   },
-  productImage: {
-    type: String,
-    required: true,
-  },
+  productImage: String,
   quantity: {
     type: Number,
     required: true,

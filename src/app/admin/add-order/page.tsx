@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import axios from "axios";
+import Link from "next/link";
 import toast from "react-hot-toast";
 import { Product } from "@/types";
 import { SIZES, money } from "@/lib/shop";
@@ -47,7 +48,8 @@ export default function AddOrder() {
 
   return (
     <form onSubmit={save} className="max-w-2xl space-y-4 text-neutral-900">
-      <h1 className="text-2xl font-bold">Add order</h1>
+      <Link href="/admin/orders" className="text-sm font-medium underline underline-offset-4">← Back to Orders</Link>
+      <h1 className="mt-3 text-2xl font-bold">Add order</h1>
       <p className="text-sm text-neutral-500">For a sale agreed on WhatsApp. Stock is reduced when you save.</p>
       {text("customerName", "Customer name", true)}
       {text("customerPhone", "Phone", true)}
