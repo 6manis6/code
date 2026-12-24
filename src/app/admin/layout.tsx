@@ -7,9 +7,10 @@ import {
   FiPackage,
   FiShoppingCart,
   FiImage,
-  FiPlus,
   FiLogOut,
   FiMail,
+  FiStar,
+  FiPrinter,
   FiMenu,
   FiX,
 } from "react-icons/fi";
@@ -20,8 +21,9 @@ const navItems = [
   { href: "/admin/products", label: "Products", icon: FiPackage },
   { href: "/admin/orders", label: "Orders", icon: FiShoppingCart },
   { href: "/admin/messages", label: "Messages", icon: FiMail },
+  { href: "/admin/custom-printing", label: "Custom printing", icon: FiPrinter },
+  { href: "/admin/reviews", label: "Reviews", icon: FiStar },
   { href: "/admin/banner", label: "Banner", icon: FiImage },
-  { href: "/admin/add-product", label: "Add Product", icon: FiPlus },
 ];
 
 export default function AdminLayout({
@@ -38,7 +40,8 @@ export default function AdminLayout({
     return <>{children}</>;
   }
 
-  const handleLogout = () => {
+  const handleLogout = async () => {
+    await fetch("/api/admin/login", { method: "DELETE" });
     localStorage.removeItem("adminAuth");
     setMobileNavOpen(false);
     router.push("/admin");
@@ -49,25 +52,25 @@ export default function AdminLayout({
   };
 
   return (
-    <div className="min-h-screen bg-gray-100 dark:bg-dark-bg md:flex">
+    <div className="min-h-screen bg-white md:flex">
       {/* Mobile top bar */}
-      <header className="md:hidden sticky top-0 z-40 bg-white/95 dark:bg-dark-card/95 backdrop-blur border-b dark:border-gray-700">
+      <header className="md:hidden sticky top-0 z-40 bg-white/95 backdrop-blur border-b">
         <div className="flex items-center justify-between px-4 py-3">
           <Link href="/admin/dashboard" className="flex items-center gap-2">
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src="/kc.gif" alt="KC" className="h-8 w-8 object-contain" />
+            <img src="/kc-small.png" alt="KC" className="h-8 w-8 object-contain" />
             <div>
-              <p className="font-display tracking-widest text-primary text-xs font-bold leading-tight">
+              <p className="text-neutral-900 text-xs font-bold leading-tight">
                 KURAMA
               </p>
-              <p className="text-[10px] text-gray-500 dark:text-gray-400 tracking-wider">
+              <p className="text-[10px] text-gray-500 tracking-wider">
                 ADMIN PANEL
               </p>
             </div>
           </Link>
           <button
             onClick={() => setMobileNavOpen((prev) => !prev)}
-            className="p-2 rounded-lg border dark:border-gray-700 dark:text-gray-200"
+            className="p-2 border"
             aria-label="Toggle navigation"
           >
             {mobileNavOpen ? (
@@ -90,20 +93,20 @@ export default function AdminLayout({
 
       {/* Sidebar / drawer */}
       <aside
-        className={`fixed md:static inset-y-0 left-0 z-50 w-72 md:w-64 bg-white dark:bg-dark-card shadow-lg flex flex-col flex-shrink-0 transform transition-transform duration-200 md:translate-x-0 ${
+        className={`fixed md:static inset-y-0 left-0 z-50 w-72 md:w-64 bg-white flex flex-col flex-shrink-0 transform transition-transform duration-200 md:translate-x-0 ${
           mobileNavOpen ? "translate-x-0" : "-translate-x-full"
         }`}
       >
         {/* Logo */}
-        <div className="p-6 border-b dark:border-gray-700 hidden md:block">
+        <div className="p-6 border-b hidden md:block">
           <Link href="/" className="flex items-center gap-3">
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src="/kc.gif" alt="KC" className="h-10 w-10 object-contain" />
+            <img src="/kc-small.png" alt="KC" className="h-10 w-10 object-contain" />
             <div>
-              <p className="font-display tracking-widest text-primary text-sm font-bold leading-tight">
+              <p className="text-neutral-900 text-sm font-bold leading-tight">
                 KURAMA
               </p>
-              <p className="text-xs text-gray-500 dark:text-gray-400 tracking-wider">
+              <p className="text-xs text-gray-500 tracking-wider">
                 ADMIN PANEL
               </p>
             </div>
@@ -113,16 +116,16 @@ export default function AdminLayout({
         {/* Nav */}
         <nav className="flex-1 p-4 space-y-1">
           {navItems.map(({ href, label, icon: Icon }) => {
-            const active = pathname === href;
+            const active = pathname === href || (href === "/admin/orders" && pathname === "/admin/add-order");
             return (
               <Link
                 key={href}
                 href={href}
                 onClick={handleNavClick}
-                className={`flex items-center gap-3 px-4 py-2.5 rounded-lg text-sm font-medium transition-colors ${
+                className={`flex items-center gap-3 px-4 py-2.5 text-sm font-medium transition-colors ${
                   active
-                    ? "bg-primary text-white shadow-md"
-                    : "text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-800"
+                    ? "bg-neutral-900 text-white"
+                    : "text-gray-700 hover:bg-gray-100"
                 }`}
               >
                 <Icon className="w-5 h-5 flex-shrink-0" />
@@ -133,10 +136,10 @@ export default function AdminLayout({
         </nav>
 
         {/* Logout */}
-        <div className="p-4 border-t dark:border-gray-700">
+        <div className="p-4 border-t">
           <button
             onClick={handleLogout}
-            className="w-full flex items-center gap-3 px-4 py-2.5 rounded-lg text-sm font-medium text-red-500 hover:bg-red-50 dark:hover:bg-red-900/20 transition-colors"
+            className="w-full flex items-center gap-3 px-4 py-2.5 text-sm font-medium text-red-500 hover:bg-red-50 transition-colors"
           >
             <FiLogOut className="w-5 h-5" />
             Logout
@@ -145,7 +148,9 @@ export default function AdminLayout({
       </aside>
 
       {/* Main content */}
-      <main className="flex-1 overflow-auto p-4 sm:p-6 lg:p-8">{children}</main>
+      <main className="flex-1 overflow-auto p-4 sm:p-6 lg:p-8">
+          <div className="max-w-5xl">{children}</div>
+        </main>
     </div>
   );
 }

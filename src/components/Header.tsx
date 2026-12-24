@@ -1,136 +1,65 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
-import { FiShoppingCart, FiMenu, FiX, FiSun, FiMoon } from "react-icons/fi";
-import { useTheme } from "./ThemeProvider";
+import { LuPenLine, LuShoppingBag } from "react-icons/lu";
 import { useCart } from "@/contexts/CartContext";
+import { CATEGORIES } from "@/lib/shop";
+import { useLang } from "@/contexts/LanguageContext";
 
 export default function Header() {
-  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-  const { theme, toggleTheme, mounted } = useTheme();
   const { getTotalItems } = useCart();
+  const { ne, toggle, t } = useLang();
 
   return (
-    <header className="bg-white dark:bg-dark-card shadow-lg border-b border-gray-100 dark:border-gray-800 sticky top-0 z-50">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="flex justify-between items-center h-24">
-          {/* Logo */}
-          <Link href="/" className="relative group">
-            <div className="relative h-20 w-20 transition-transform duration-300 ease-in-out group-hover:scale-110 group-active:scale-95">
-              {/* Plain <img> so Next.js image optimisation never strips the GIF animation */}
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
-                src="/kc.gif"
-                alt="Kurama Collections"
-                className="h-full w-full object-contain"
-              />
-            </div>
+    <>
+      <div className="flex items-center gap-3 bg-neutral-900 px-4 text-[11px] text-white lg:px-14">
+        <p className="flex-1 py-1.5 text-center tracking-widest">{t("DELIVERY ALL OVER NEPAL · PAY BY BANK TRANSFER")}</p>
+        <button type="button" onClick={toggle} lang={ne ? "en" : "ne"} className="py-1.5 font-semibold underline underline-offset-2">
+          {ne ? "English" : "नेपाली"}
+        </button>
+      </div>
+      <header className="sticky top-0 z-50 bg-white border-b border-neutral-200">
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-2 px-4 md:gap-x-8 lg:px-14 py-3">
+          <Link href="/" className="flex items-center gap-2 text-xl font-bold uppercase">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src="/kc-small.png" alt="" className="h-10 w-10 rounded-full object-cover" />
+            kurama.
           </Link>
-
-          {/* Desktop Navigation */}
-          <nav className="hidden md:flex items-center space-x-8">
-            <Link
-              href="/"
-              className="text-gray-700 dark:text-gray-300 hover:text-primary font-medium transition-colors relative after:absolute after:bottom-0 after:left-0 after:h-0.5 after:w-0 hover:after:w-full after:bg-primary after:transition-all after:duration-300"
-            >
-              Home
+          <nav
+            aria-label={t("Shop")}
+            className="order-3 flex basis-full gap-6 overflow-x-auto whitespace-nowrap text-[13px] uppercase tracking-wide md:order-none md:basis-auto"
+          >
+            {CATEGORIES.slice(0, 3).map(({ id, label }) => (
+              <Link key={id} href={`/collections?category=${id}`} className="py-1 hover:underline underline-offset-8">
+                {t(label)}
+              </Link>
+            ))}
+            <Link href="/collections" className="py-1 hover:underline underline-offset-8">
+              {t("Shop all")}
             </Link>
-            <Link
-              href="/collections"
-              className="text-gray-700 dark:text-gray-300 hover:text-primary font-medium transition-colors relative after:absolute after:bottom-0 after:left-0 after:h-0.5 after:w-0 hover:after:w-full after:bg-primary after:transition-all after:duration-300"
-            >
-              Collections
-            </Link>
-            <Link
-              href="/about"
-              className="text-gray-700 dark:text-gray-300 hover:text-primary font-medium transition-colors relative after:absolute after:bottom-0 after:left-0 after:h-0.5 after:w-0 hover:after:w-full after:bg-primary after:transition-all after:duration-300"
-            >
-              About
-            </Link>
-            <Link
-              href="/contact"
-              className="text-gray-700 dark:text-gray-300 hover:text-primary font-medium transition-colors relative after:absolute after:bottom-0 after:left-0 after:h-0.5 after:w-0 hover:after:w-full after:bg-primary after:transition-all after:duration-300"
-            >
-              Contact
+            <Link href="/custom" className="py-1 hover:underline underline-offset-8">
+              {t("Print anything")}
             </Link>
           </nav>
-
-          {/* Right Side Icons */}
-          <div className="flex items-center space-x-4">
-            {mounted && (
-              <button
-                onClick={toggleTheme}
-                className="p-2 rounded-full hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors"
-                aria-label="Toggle theme"
-              >
-                {theme === "light" ? (
-                  <FiMoon className="w-5 h-5 text-gray-700 dark:text-gray-300" />
-                ) : (
-                  <FiSun className="w-5 h-5 text-gray-700 dark:text-gray-300" />
-                )}
-              </button>
+          <Link
+            href="/design"
+            className="ml-auto inline-flex items-center gap-2 rounded-lg bg-neutral-900 px-3 py-2.5 text-[13px] font-semibold whitespace-nowrap text-white hover:bg-primary hover:text-neutral-900 sm:px-4"
+          >
+            <LuPenLine aria-hidden /> {t("Design your own")}
+          </Link>
+          <Link href="/account" className="text-[13px] uppercase tracking-wide whitespace-nowrap">
+            {t("Account")}
+          </Link>
+          <Link href="/cart" aria-label={t("Bag, {n} items", { n: getTotalItems() })} className="relative p-2 hover:text-primary">
+            <LuShoppingBag className="h-[22px] w-[22px]" />
+            {getTotalItems() > 0 && (
+              <span className="absolute right-0 top-0 flex h-4 min-w-4 items-center justify-center rounded-full bg-primary px-1 text-[10px] font-bold text-neutral-900">
+                {getTotalItems()}
+              </span>
             )}
-            {!mounted && <div className="w-9 h-9"></div>}
-
-            <Link href="/cart" className="relative p-2">
-              <FiShoppingCart className="w-6 h-6 text-gray-700 dark:text-gray-300" />
-              {getTotalItems() > 0 && (
-                <span className="absolute -top-1 -right-1 bg-primary text-white text-xs rounded-full w-5 h-5 flex items-center justify-center">
-                  {getTotalItems()}
-                </span>
-              )}
-            </Link>
-
-            <button
-              onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-              className="md:hidden p-2"
-            >
-              {mobileMenuOpen ? (
-                <FiX className="w-6 h-6 text-gray-700 dark:text-gray-300" />
-              ) : (
-                <FiMenu className="w-6 h-6 text-gray-700 dark:text-gray-300" />
-              )}
-            </button>
-          </div>
+          </Link>
         </div>
-
-        {/* Mobile Menu */}
-        {mobileMenuOpen && (
-          <div className="md:hidden py-4 border-t dark:border-gray-700">
-            <nav className="flex flex-col space-y-4">
-              <Link
-                href="/"
-                className="text-gray-700 dark:text-gray-300 hover:text-primary transition-colors"
-                onClick={() => setMobileMenuOpen(false)}
-              >
-                Home
-              </Link>
-              <Link
-                href="/collections"
-                className="text-gray-700 dark:text-gray-300 hover:text-primary transition-colors"
-                onClick={() => setMobileMenuOpen(false)}
-              >
-                Collections
-              </Link>
-              <Link
-                href="/about"
-                className="text-gray-700 dark:text-gray-300 hover:text-primary transition-colors"
-                onClick={() => setMobileMenuOpen(false)}
-              >
-                About
-              </Link>
-              <Link
-                href="/contact"
-                className="text-gray-700 dark:text-gray-300 hover:text-primary transition-colors"
-                onClick={() => setMobileMenuOpen(false)}
-              >
-                Contact
-              </Link>
-            </nav>
-          </div>
-        )}
-      </div>
-    </header>
+      </header>
+    </>
   );
 }

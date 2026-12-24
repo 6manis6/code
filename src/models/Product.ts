@@ -20,13 +20,16 @@ const ProductSchema = new Schema(
     },
     category: {
       type: String,
-      enum: ["clothing", "figures", "accessories", "game"],
+      enum: ["clothing", "mugs", "figures", "accessories", "game"],
       required: true,
     },
     image: {
       type: String,
       required: true,
     },
+    // extra photos, and photos per colour; `image` stays the main one
+    images: [String],
+    colors: [{ _id: false, name: { type: String, required: true }, images: [String] }],
     stock: {
       type: Number,
       default: 0,

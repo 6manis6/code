@@ -6,335 +6,170 @@ import axios from "axios";
 import toast from "react-hot-toast";
 import { FiUpload, FiArrowLeft } from "react-icons/fi";
 import Link from "next/link";
+import PhotoEditor, { uploadImage } from "@/components/PhotoEditor";
+import { ProductColor } from "@/types";
+import { CATEGORIES } from "@/lib/shop";
 
 export default function AddProduct() {
-  const PRICE_MAX = 200000;
   const router = useRouter();
   const [loading, setLoading] = useState(false);
   const [imageFile, setImageFile] = useState<File | null>(null);
   const [imagePreview, setImagePreview] = useState("");
+  const [photos, setPhotos] = useState<{ images: string[]; colors: ProductColor[] }>({ images: [], colors: [] });
   const [formData, setFormData] = useState({
     name: "",
     description: "",
     originalPrice: "",
     currentPrice: "",
-    category: "figures",
+    category: "clothing",
     stock: "",
     featured: false,
   });
 
-  const originalPriceValue = Number(formData.originalPrice) || 0;
-  const currentPriceValue = Number(formData.currentPrice) || 0;
-  const discountPercent =
-    originalPriceValue > 0
-      ? Math.max(
-          0,
-          Math.round(
-            ((originalPriceValue -
-              Math.min(currentPriceValue, originalPriceValue)) /
-              originalPriceValue) *
-              100,
-          ),
-        )
-      : 0;
-
-  const preventWheelChange = (e: React.WheelEvent<HTMLInputElement>) => {
-    e.preventDefault();
-    e.currentTarget.blur();
-  };
-
-  const preventArrowStep = (e: React.KeyboardEvent<HTMLInputElement>) => {
-    if (e.key === "ArrowUp" || e.key === "ArrowDown") {
-      e.preventDefault();
-    }
-  };
-
-  const handleInputChange = (
-    e: React.ChangeEvent<
-      HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement
-    >,
-  ) => {
-    const target = e.target as HTMLInputElement;
-    const value = target.type === "checkbox" ? target.checked : target.value;
-    setFormData((prev) => ({ ...prev, [target.name]: value }));
-  };
+  const price = Number(formData.currentPrice) || 0;
+  // no old price means no discount
+  const oldPrice = Number(formData.originalPrice) || price;
 
   useEffect(() => {
-    const isAuth = localStorage.getItem("adminAuth");
-    if (!isAuth) {
-      router.push("/admin");
-    }
+    if (!localStorage.getItem("adminAuth")) router.push("/admin");
   }, [router]);
+
+  const set = (key: keyof typeof formData, value: string | boolean) => setFormData((old) => ({ ...old, [key]: value }));
 
   const handleImageChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
-    if (file) {
-      setImageFile(file);
-      const reader = new FileReader();
-      reader.onloadend = () => {
-        setImagePreview(reader.result as string);
-      };
-      reader.readAsDataURL(file);
-    }
+    if (!file) return;
+    setImageFile(file);
+    const reader = new FileReader();
+    reader.onloadend = () => setImagePreview(reader.result as string);
+    reader.readAsDataURL(file);
+  };
+
+  const fail = (message: string, section: string) => {
+    toast.error(message);
+    document.getElementById(section)?.setAttribute("open", "");
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-
-    if (currentPriceValue >= originalPriceValue) {
-      toast.error("Current price must be lower than original price");
-      return;
-    }
-
-    if (!imageFile) {
-      toast.error("Please select an image");
-      return;
-    }
-
+    if (oldPrice < price) return fail("The old price must be higher than the price", "price");
+    if (!imageFile) return fail("Add a main photo", "photos");
     setLoading(true);
-
+    let image = "";
     try {
-      // Upload image to ImgBB
-      const uploadFormData = new FormData();
-      uploadFormData.append("image", imageFile);
-
-      const uploadRes = await axios.post("/api/upload", uploadFormData);
-      const imageUrl = uploadRes.data.data.url;
-
-      // Create product
-      const productData = {
+      image = await uploadImage(imageFile);
+      await axios.post("/api/products", {
         name: formData.name,
         description: formData.description,
-        price: parseFloat(formData.currentPrice),
-        originalPrice: parseFloat(formData.originalPrice),
+        price,
+        originalPrice: oldPrice,
         category: formData.category,
         stock: parseInt(formData.stock),
         featured: formData.featured,
-        image: imageUrl,
-      };
-
-      await axios.post("/api/products", productData);
-      toast.success("Product added successfully!");
+        image,
+        ...photos,
+      });
+      toast.success("Product added");
       router.push("/admin/products");
     } catch (error) {
-      toast.error("Failed to add product");
-      console.error(error);
+      const reason = axios.isAxiosError(error) && error.response?.data?.error;
+      toast.error(reason || (image ? "Could not save the product" : "Photo upload failed. Check IMGBB_API_KEY."));
     } finally {
       setLoading(false);
     }
   };
 
+  const input = "mt-1 block h-12 w-full border border-neutral-300 px-3 text-base font-normal focus:border-neutral-900";
+  // A function, not a component: a component defined here would remount and lose typing focus.
+  const section = (id: string, title: string, status: string, children: React.ReactNode, open = false) => (
+    <details id={id} open={open || undefined} className="group border border-neutral-200">
+      <summary className="flex min-h-[56px] cursor-pointer list-none items-center justify-between gap-3 px-4 font-semibold hover:bg-neutral-50 [&::-webkit-details-marker]:hidden">
+        <span>{title}</span>
+        <span className="flex min-w-0 items-center gap-3 text-sm font-normal text-neutral-500">
+          <span className="truncate">{status}</span>
+          <span aria-hidden className="text-xl group-open:rotate-45">+</span>
+        </span>
+      </summary>
+      <div className="space-y-4 border-t border-neutral-100 p-4">{children}</div>
+    </details>
+  );
+
   return (
-    <div className="max-w-2xl mx-auto">
-      <div className="mb-6">
-        <Link
-          href="/admin/products"
-          className="flex items-center gap-2 text-primary hover:text-primary-dark font-medium"
-        >
-          <FiArrowLeft /> Back to Products
-        </Link>
-      </div>
+    <div className="max-w-2xl text-neutral-900">
+      <Link href="/admin/products" className="flex items-center gap-2 font-medium hover:text-neutral-600">
+        <FiArrowLeft /> Back to Products
+      </Link>
+      <h1 className="mb-4 mt-4 text-2xl font-bold">Add product</h1>
 
-      <div className="bg-white dark:bg-dark-card p-4 sm:p-8 rounded-xl shadow">
-        <h1 className="text-2xl sm:text-3xl font-display tracking-widest font-bold mb-6 dark:text-white">
-          ADD PRODUCT
-        </h1>
+      {/* a required box inside a closed section cannot be focused, so open its section first */}
+      <form
+        onSubmit={handleSubmit}
+        onInvalidCapture={(e) => (e.target as HTMLElement).closest("details")?.setAttribute("open", "")}
+        className="space-y-3"
+      >
+        {section("photos", "1. Photos", imageFile ? "Main photo added" : "Needed", <>
+          <label className="flex min-h-[160px] cursor-pointer flex-col items-center justify-center gap-2 border-2 border-dashed border-neutral-300 p-4 text-center focus-within:border-neutral-900 hover:border-neutral-900">
+            {imagePreview ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img src={imagePreview} alt="Main photo" className="max-h-64" />
+            ) : (
+              <FiUpload className="text-3xl text-neutral-400" />
+            )}
+            <span className="text-sm font-semibold">{imageFile ? "Tap to change the main photo" : "Tap to add the main photo"}</span>
+            <input type="file" accept="image/*" onChange={handleImageChange} className="sr-only" />
+          </label>
+          <PhotoEditor value={photos} onChange={setPhotos} />
+        </>, true)}
 
-        <form onSubmit={handleSubmit} className="space-y-4">
-          <div>
-            <label className="block text-sm font-medium mb-2 dark:text-gray-300">
-              Product Name
-            </label>
-            <input
-              type="text"
-              value={formData.name}
-              onChange={(e) =>
-                setFormData({ ...formData, name: e.target.value })
-              }
-              className="w-full px-4 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary dark:bg-gray-700 dark:border-gray-600 dark:text-white"
-              required
-            />
-          </div>
-
-          <div>
-            <label className="block text-sm font-medium mb-2 dark:text-gray-300">
-              Description
-            </label>
-            <textarea
-              value={formData.description}
-              onChange={(e) =>
-                setFormData({ ...formData, description: e.target.value })
-              }
-              className="w-full px-4 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary dark:bg-gray-700 dark:border-gray-600 dark:text-white"
-              rows={4}
-              required
-            />
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div>
-              <label className="block text-sm font-medium mb-2 dark:text-gray-300">
-                Original Price (NPR)
-              </label>
-              <input
-                type="number"
-                name="originalPrice"
-                step="0.01"
-                min="0"
-                value={formData.originalPrice}
-                onChange={handleInputChange}
-                onWheel={preventWheelChange}
-                onKeyDown={preventArrowStep}
-                className="w-full px-4 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary dark:bg-gray-700 dark:border-gray-600 dark:text-white"
-                required
-              />
+        {section("details", "2. Name and details", formData.name || "Needed", <>
+          <fieldset>
+            <legend className="text-sm font-semibold">Type</legend>
+            <div className="mt-1 flex flex-wrap gap-2">
+              {CATEGORIES.map(({ id, label }) => (
+                <button key={id} type="button" aria-pressed={formData.category === id} onClick={() => set("category", id)} className="min-h-[44px] border border-neutral-300 px-4 text-sm aria-pressed:border-neutral-900 aria-pressed:bg-neutral-900 aria-pressed:text-white">
+                  {label}
+                </button>
+              ))}
             </div>
+          </fieldset>
+          <label className="block text-sm font-semibold">
+            Name
+            <input required value={formData.name} onChange={(e) => set("name", e.target.value)} className={input} />
+          </label>
+          <label className="block text-sm font-semibold">
+            Description
+            <textarea required rows={5} value={formData.description} onChange={(e) => set("description", e.target.value)} placeholder="Fabric, sizes, print, care" className={`${input} h-auto py-2`} />
+          </label>
+        </>)}
 
-            <div>
-              <label className="block text-sm font-medium mb-2 dark:text-gray-300">
-                Stock
-              </label>
-              <input
-                type="number"
-                value={formData.stock}
-                onChange={(e) =>
-                  setFormData({ ...formData, stock: e.target.value })
-                }
-                min="0"
-                onWheel={preventWheelChange}
-                onKeyDown={preventArrowStep}
-                className="w-full px-4 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary dark:bg-gray-700 dark:border-gray-600 dark:text-white"
-                required
-              />
-            </div>
-          </div>
-
-          <div>
-            <label className="block text-sm font-medium mb-2 dark:text-gray-300">
-              Current Price (NPR)
+        {section("price", "3. Price and stock", price ? `NPR ${price}${formData.stock ? `, ${formData.stock} in stock` : ""}` : "Needed", <>
+          <div className="grid grid-cols-2 gap-3">
+            <label className="block text-sm font-semibold">
+              Price (NPR)
+              <input required type="number" inputMode="decimal" min={1} step="0.01" value={formData.currentPrice} onChange={(e) => set("currentPrice", e.target.value)} onWheel={(e) => e.currentTarget.blur()} className={input} />
             </label>
-            <input
-              type="number"
-              name="currentPrice"
-              step="0.01"
-              min="0"
-              value={formData.currentPrice}
-              onChange={handleInputChange}
-              onWheel={preventWheelChange}
-              onKeyDown={preventArrowStep}
-              className="w-full px-4 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary dark:bg-gray-700 dark:border-gray-600 dark:text-white"
-              required
-            />
-            <div className="mt-3 rounded-lg border border-gray-200 dark:border-gray-700 p-3 bg-gray-50 dark:bg-gray-800/50">
-              <p className="text-sm text-gray-600 dark:text-gray-400">
-                Price Preview
-              </p>
-              <div className="flex items-baseline gap-3">
-                <span className="text-2xl font-bold text-primary">
-                  NPR {currentPriceValue.toLocaleString("en-IN")}
-                </span>
-                {originalPriceValue > currentPriceValue && (
-                  <span className="text-sm line-through text-gray-500 dark:text-gray-400">
-                    NPR {originalPriceValue.toLocaleString("en-IN")}
-                  </span>
-                )}
-                <span className="text-sm font-semibold text-primary">
-                  {discountPercent}% OFF
-                </span>
-              </div>
-            </div>
-          </div>
-
-          <div>
-            <label className="block text-sm font-medium mb-2 dark:text-gray-300">
-              Category
-            </label>
-            <select
-              value={formData.category}
-              onChange={(e) =>
-                setFormData({ ...formData, category: e.target.value })
-              }
-              className="w-full px-4 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary dark:bg-gray-700 dark:border-gray-600 dark:text-white"
-            >
-              <option value="figures">Figures</option>
-              <option value="clothing">Clothing</option>
-              <option value="accessories">Accessories</option>
-              <option value="game">Games</option>
-            </select>
-          </div>
-
-          <div>
-            <label className="flex items-center gap-2 cursor-pointer">
-              <input
-                type="checkbox"
-                checked={formData.featured}
-                onChange={(e) =>
-                  setFormData({ ...formData, featured: e.target.checked })
-                }
-                className="w-4 h-4"
-              />
-              <span className="text-sm font-medium dark:text-gray-300">
-                Featured Product
-              </span>
+            <label className="block text-sm font-semibold">
+              How many in stock
+              <input required type="number" inputMode="numeric" min={0} value={formData.stock} onChange={(e) => set("stock", e.target.value)} onWheel={(e) => e.currentTarget.blur()} className={input} />
             </label>
           </div>
+          <label className="block text-sm font-semibold">
+            Old price, only if it is on sale
+            <input type="number" inputMode="decimal" min={0} step="0.01" value={formData.originalPrice} onChange={(e) => set("originalPrice", e.target.value)} onWheel={(e) => e.currentTarget.blur()} className={input} />
+          </label>
+          {oldPrice > price && price > 0 && (
+            <p className="text-sm">Shows as <b>NPR {price}</b> <s className="text-neutral-500">NPR {oldPrice}</s> ({Math.round((1 - price / oldPrice) * 100)}% off)</p>
+          )}
+          <label className="flex min-h-[44px] cursor-pointer items-center gap-2 text-sm">
+            <input type="checkbox" checked={formData.featured} onChange={(e) => set("featured", e.target.checked)} className="h-5 w-5 accent-neutral-900" />
+            Featured product
+          </label>
+        </>)}
 
-          <div>
-            <label className="block text-sm font-medium mb-2 dark:text-gray-300">
-              Product Image
-            </label>
-            <div className="border-2 border-dashed border-gray-300 dark:border-gray-600 rounded-lg p-6 text-center">
-              {imagePreview ? (
-                <div>
-                  <img
-                    src={imagePreview}
-                    alt="Preview"
-                    className="max-h-64 mx-auto mb-4 rounded"
-                  />
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setImageFile(null);
-                      setImagePreview("");
-                    }}
-                    className="text-red-500 hover:text-red-700"
-                  >
-                    Remove Image
-                  </button>
-                </div>
-              ) : (
-                <div>
-                  <FiUpload className="mx-auto text-4xl text-gray-400 mb-2" />
-                  <p className="text-gray-600 dark:text-gray-400 mb-2">
-                    Click to upload image
-                  </p>
-                  <input
-                    type="file"
-                    accept="image/*"
-                    onChange={handleImageChange}
-                    className="hidden"
-                    id="image-upload"
-                  />
-                  <label
-                    htmlFor="image-upload"
-                    className="cursor-pointer bg-primary hover:bg-primary-dark text-white px-4 py-2 rounded-lg inline-block transition-colors"
-                  >
-                    Choose File
-                  </label>
-                </div>
-              )}
-            </div>
-          </div>
-
-          <button
-            type="submit"
-            disabled={loading}
-            className="w-full btn-primary py-3 disabled:opacity-50"
-          >
-            {loading ? "Adding Product..." : "Add Product"}
-          </button>
-        </form>
-      </div>
+        <button type="submit" disabled={loading} className="sticky bottom-3 min-h-[56px] w-full bg-neutral-900 font-bold text-white hover:bg-neutral-700 disabled:opacity-50">
+          {loading ? "Adding…" : "Add product"}
+        </button>
+      </form>
     </div>
   );
 }

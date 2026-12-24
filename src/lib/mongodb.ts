@@ -29,13 +29,8 @@ async function dbConnect(): Promise<typeof mongoose> {
   }
 
   if (!cached.promise) {
-    const opts = {
-      bufferCommands: false,
-    };
-
-    cached.promise = mongoose.connect(MONGODB_URI!, opts).then((mongoose) => {
-      return mongoose;
-    });
+    // Keep mongoose's buffering on: without it, a model loaded while this is still connecting fails its init() for good.
+    cached.promise = mongoose.connect(MONGODB_URI!);
   }
 
   try {

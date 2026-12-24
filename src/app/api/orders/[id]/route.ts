@@ -1,21 +1,29 @@
 import { NextRequest, NextResponse } from "next/server";
 import dbConnect from "@/lib/mongodb";
 import Order from "@/models/Order";
+import { returnStock, takeStock } from "@/lib/stock";
+import { notifyStatus } from "@/lib/notify";
 
 export async function DELETE(
   _request: NextRequest,
-  { params }: { params: { id: string } },
+  { params }: { params: Promise<{ id: string }> },
 ) {
   try {
+    const { id } = await params;
     await dbConnect();
 
-    const order = await Order.findByIdAndDelete(params.id);
+    const order = await Order.findByIdAndDelete(id);
 
     if (!order) {
       return NextResponse.json(
         { success: false, error: "Order not found" },
         { status: 404 },
       );
+    }
+
+    // completed orders have left the shop, so deleting one as clean-up returns nothing
+    if (!order.stockReturned && ["pending", "processing"].includes(order.status)) {
+      await returnStock(order.items);
     }
 
     return NextResponse.json({ success: true });
@@ -27,34 +35,54 @@ export async function DELETE(
   }
 }
 
+const fail = (error: string, status: number) =>
+  NextResponse.json({ success: false, error }, { status });
+
 export async function PATCH(
   request: NextRequest,
-  { params }: { params: { id: string } },
+  { params }: { params: Promise<{ id: string }> },
 ) {
   try {
+    const { id } = await params;
     await dbConnect();
 
-    const body = await request.json();
-    const { status } = body;
-
-    const order = await Order.findByIdAndUpdate(
-      params.id,
-      { status },
-      { new: true, runValidators: true },
-    );
-
-    if (!order) {
-      return NextResponse.json(
-        { success: false, error: "Order not found" },
-        { status: 404 },
-      );
+    const { status, paid, note } = await request.json();
+    const changes: Record<string, unknown> = {};
+    if (typeof paid === "boolean") changes.paid = paid;
+    if (typeof note === "string") changes.note = note.slice(0, 500);
+    if (status !== undefined) {
+      if (!Order.schema.path("status").options.enum.includes(status)) {
+        return fail("Unknown status", 400);
+      }
+      changes.status = status;
     }
 
+    // Each stock move is claimed in one update, so two clicks cannot move it twice.
+    if (status === "cancelled") {
+      const cancelled = await Order.findOneAndUpdate(
+        { _id: id, status: { $ne: "cancelled" } },
+        { stockReturned: true },
+      );
+      if (cancelled && !cancelled.stockReturned) await returnStock(cancelled.items);
+    } else if (status !== undefined) {
+      const reopened = await Order.findOneAndUpdate(
+        { _id: id, stockReturned: true },
+        { stockReturned: false },
+      );
+      if (reopened && !(await takeStock(reopened.items))) {
+        await Order.updateOne({ _id: id }, { stockReturned: true });
+        return fail("Not enough stock to reopen this order", 409);
+      }
+    }
+
+    // the old copy comes back from the same write, so two clicks send one email
+    const before = await Order.findByIdAndUpdate(id, changes, { runValidators: true });
+    const order = before && (await Order.findById(id));
+
+    if (!order) return fail("Order not found", 404);
+    if (order.status !== before.status) await notifyStatus(order);
     return NextResponse.json({ success: true, data: order });
-  } catch (error) {
-    return NextResponse.json(
-      { success: false, error: "Failed to update order" },
-      { status: 500 },
-    );
+  } catch {
+    return fail("Failed to update order", 500);
   }
 }

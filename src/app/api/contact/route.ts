@@ -2,6 +2,8 @@ import { NextRequest, NextResponse } from "next/server";
 import nodemailer from "nodemailer";
 import dbConnect from "@/lib/mongodb";
 import Contact from "@/models/Contact";
+import { emailKey } from "@/lib/signup";
+import { rateLimit } from "@/lib/rateLimit";
 
 function escapeHtml(input: string) {
   return input
@@ -41,6 +43,16 @@ export async function POST(request: NextRequest) {
       );
     }
 
+    if (!emailKey(email) || name.length > 100 || email.length > 100 || message.length > 2000) {
+      return NextResponse.json(
+        { success: false, error: "Check your email address and keep the message under 2000 characters" },
+        { status: 400 },
+      );
+    }
+
+    const limited = await rateLimit(request.headers, "contact", 5, 60);
+    if (limited) return limited;
+
     const contact = await Contact.create({ name, email, message });
 
     const smtpHost = process.env.SMTP_HOST || "smtp.gmail.com";
@@ -75,7 +87,7 @@ export async function POST(request: NextRequest) {
           <p><strong>Message:</strong></p>
           <p>${escapeHtml(message).replace(/\n/g, "<br />")}</p>
         `,
-      });
+      }).catch((error) => console.error("Contact email failed:", error)); // the message is already saved
     }
 
     return NextResponse.json({ success: true, data: contact }, { status: 201 });

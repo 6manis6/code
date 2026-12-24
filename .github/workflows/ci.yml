@@ -1,0 +1,42 @@
+name: CI
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      mongo:
+        image: mongo:7
+        ports: ["27017:27017"]
+    # Made-up values for a database that is thrown away after the run. No real secrets belong here.
+    env:
+      MONGODB_URI: mongodb://127.0.0.1:27017/kc_ci
+      ADMIN_USERNAME: check
+      ADMIN_PASSWORD: check-pass
+      BONUS_SECRET: check
+      IP_HEADER: x-test-ip
+      SMTP_HOST: 127.0.0.1
+      SMTP_PORT: "2599"
+      SMTP_USER: a@b.co
+      SMTP_PASS: x
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npx tsc --noEmit
+      - run: npm test
+      - run: npm run build
+      - name: Admin lock, signup discount, stock and colour checks
+        run: |
+          npm start > server.log 2>&1 &
+          curl --silent --retry 30 --retry-delay 1 --retry-connrefused -o /dev/null http://localhost:3000
+          node scripts/check-signup.mjs || { cat server.log; exit 1; }

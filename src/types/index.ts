@@ -1,11 +1,18 @@
+export interface ProductColor {
+  name: string;
+  images: string[];
+}
+
 export interface Product {
   _id: string;
   name: string;
   description: string;
   price: number;
   originalPrice: number;
-  category: "clothing" | "figures" | "accessories" | "game";
+  category: "clothing" | "mugs" | "figures" | "accessories" | "game";
   image: string;
+  images?: string[];
+  colors?: ProductColor[];
   stock: number;
   featured: boolean;
   createdAt: Date;
@@ -37,6 +44,8 @@ export interface OrderItem {
 export interface CartItem {
   product: Product;
   quantity: number;
+  size?: string;
+  color?: string;
 }
 
 export interface AnimeItem {

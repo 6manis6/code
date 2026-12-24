@@ -19,7 +19,30 @@
   }
 }
 
+/* Nepali letters hang from a joined top line and have marks above and below it */
+:lang(ne) {
+  letter-spacing: 0 !important;
+}
+
+h1:lang(ne),
+h2:lang(ne) {
+  line-height: 1.35;
+}
+
 @layer components {
+  /* admin: every page heading and main button looks the same */
+  .admin-title {
+    @apply text-2xl font-bold text-neutral-900;
+  }
+
+  .admin-button {
+    @apply inline-flex min-h-[44px] items-center justify-center gap-2 bg-neutral-900 px-5 text-sm font-semibold text-white hover:bg-neutral-700 disabled:opacity-50;
+  }
+
+  .admin-delete {
+    @apply inline-flex items-center justify-center gap-1.5 p-2 text-sm font-medium text-red-600 hover:bg-red-50;
+  }
+
   .btn-primary {
     @apply bg-primary text-white px-6 py-2 rounded-lg font-bold hover:bg-primary-dark transition-all duration-300 shadow-md hover:shadow-lg active:scale-95;
   }
@@ -176,4 +199,17 @@ textarea {
 
 .animate-fadeIn {
   animation: fadeIn 0.5s ease-out;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html {
+    scroll-behavior: smooth;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  dialog[open],
+  .animate-page {
+    animation: none !important;
+  }
 }

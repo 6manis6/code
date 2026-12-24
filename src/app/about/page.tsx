@@ -1,47 +1,41 @@
-"use client";
-
+import Link from "next/link";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
+import { T } from "@/contexts/LanguageContext";
 
-export const dynamic = "force-dynamic";
+export const metadata = {
+  title: "About Us - T-shirt and Mug Printing in Jhapa",
+  description: "Kurama Collections prints DTF T-shirts and custom mugs in Arjundhara-6, Jhapa, and delivers all over Nepal.",
+};
+
+const POINTS = [
+  ["Your design", "Send your own artwork, photo or message for a T-shirt or mug."],
+  ["Ready-made", "Pick from our printed T-shirts, mugs and collectibles."],
+  ["All over Nepal", "Order on the site or on WhatsApp. We confirm the delivery charge with you."],
+];
 
 export default function About() {
   return (
     <div className="min-h-screen flex flex-col">
       <Header />
-
-      <main className="flex-grow max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
-        <h1 className="text-4xl font-bold mb-8 dark:text-white">About Us</h1>
-
-        <div className="prose dark:prose-invert max-w-none">
-          <p className="text-lg dark:text-gray-300 mb-4">
-            Welcome to Kurama Collections, your ultimate destination for anime
-            merchandise, figures, clothing, and accessories. We&apos;re
-            passionate about bringing you the best collections from your
-            favorite anime series.
-          </p>
-
-          <h2 className="text-2xl font-bold mt-8 mb-4 dark:text-white">
-            Our Mission
-          </h2>
-          <p className="dark:text-gray-300 mb-4">
-            To provide anime fans with high-quality merchandise and create a
-            community where passion for anime culture thrives.
-          </p>
-
-          <h2 className="text-2xl font-bold mt-8 mb-4 dark:text-white">
-            Why Choose Us?
-          </h2>
-          <ul className="list-disc list-inside dark:text-gray-300 space-y-2">
-            <li>Authentic anime merchandise</li>
-            <li>Competitive prices</li>
-            <li>Fast and reliable shipping</li>
-            <li>Excellent customer service</li>
-            <li>Regular new arrivals</li>
-          </ul>
+      <main className="mx-auto w-full max-w-3xl flex-grow px-4 pt-12">
+        <h1 className="text-4xl font-bold"><T>Your design, printed in Nepal.</T></h1>
+        <p className="mt-4 text-lg">
+          <T>Kurama Collections is in Arjundhara-6, Jhapa. We do DTF T-shirt printing and custom mugs, and sell anime collectibles.</T>
+        </p>
+        <div className="mt-10 grid gap-4 sm:grid-cols-3">
+          {POINTS.map(([title, text]) => (
+            <div key={title} className="border border-neutral-200 p-5">
+              <h2 className="font-bold"><T>{title}</T></h2>
+              <p className="mt-2 text-sm text-neutral-600"><T>{text}</T></p>
+            </div>
+          ))}
+        </div>
+        <div className="mt-10 flex flex-wrap gap-3">
+          <Link href="/design" className="bg-neutral-900 px-7 py-4 font-bold text-white"><T>Design your own</T></Link>
+          <Link href="/contact" className="border border-neutral-900 px-7 py-4 font-bold"><T>Contact us</T></Link>
         </div>
       </main>
-
       <Footer />
     </div>
   );

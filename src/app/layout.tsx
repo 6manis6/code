@@ -1,13 +1,23 @@
 import type { Metadata } from "next";
 import "./globals.css";
 import { Toaster } from "react-hot-toast";
-import { ThemeProvider } from "@/components/ThemeProvider";
 import { CartProvider } from "@/contexts/CartContext";
+import SignupPopup from "@/components/SignupPopup";
+import WhatsAppChat from "@/components/WhatsAppChat";
+import { SITE_URL } from "@/lib/seo";
+import { LanguageProvider } from "@/contexts/LanguageContext";
 
 export const metadata: Metadata = {
-  title: "Kurama Collections - Anime Merchandise Store",
+  metadataBase: new URL(SITE_URL),
+  title: {
+    default: "Custom T-shirt and Mug Printing in Nepal | Kurama Collections",
+    template: "%s | Kurama Collections",
+  },
   description:
-    "Your one-stop shop for anime figures, clothing, and accessories",
+    "Order custom DTF T-shirts and mugs with your own design, or shop ready-made prints and anime collectibles. Delivery all over Nepal.",
+  alternates: { canonical: "./" }, // each page's own address
+  openGraph: { siteName: "Kurama Collections", images: ["/shop/hero.jpg"] },
+  icons: { icon: "/kc-small.png" },
 };
 
 export default function RootLayout({
@@ -16,8 +26,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" suppressHydrationWarning>
-      {/* Inline script runs synchronously before paint — prevents flash of wrong theme */}
+    <html lang="en" className="light">
       <head>
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link
@@ -25,19 +34,16 @@ export default function RootLayout({
           href="https://fonts.gstatic.com"
           crossOrigin="anonymous"
         />
-        <script
-          dangerouslySetInnerHTML={{
-            __html: `(function(){try{var s=localStorage.getItem('theme');var prefersDark=window.matchMedia('(prefers-color-scheme: dark)').matches;if(s==='dark'||(s===null&&prefersDark)){document.documentElement.classList.add('dark');}else{document.documentElement.classList.add('light');}}catch(e){}})();`,
-          }}
-        />
       </head>
       <body>
-        <ThemeProvider>
+        <LanguageProvider>
           <CartProvider>
             {children}
+            <SignupPopup />
+            <WhatsAppChat />
             <Toaster position="top-center" />
           </CartProvider>
-        </ThemeProvider>
+        </LanguageProvider>
       </body>
     </html>
   );
