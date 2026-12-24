@@ -19,7 +19,7 @@ export default function CustomRequest() {
     { ...custom.mug, key: "mug", name: t("Mug"), href: "/design?type=mug" },
     ...custom.items.map((i) => ({ ...i, key: i.id, href: `/design?item=${i.id}` })),
   ].filter((card) => card.enabled);
-  const [form, setForm] = useState({ item: "", text: "", quantity: "1", name: "", phone: "" });
+  const [form, setForm] = useState({ item: "", text: "", quantity: "1", name: "", phone: "", email: "" });
   const [error, setError] = useState("");
   const set = (key: keyof typeof form) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) =>
     setForm({ ...form, [key]: e.target.value });
@@ -93,6 +93,10 @@ export default function CustomRequest() {
               <input required type="number" min={1} max={10000} value={form.quantity} onChange={set("quantity")} className={`${field} h-11`} />
             </label>
           </div>
+          <label className="block">
+            {t("Email (optional, for updates)")}
+            <input type="email" autoComplete="email" maxLength={100} value={form.email} onChange={set("email")} className={`${field} h-11`} />
+          </label>
           <p role="alert" className="font-normal text-red-700 empty:hidden">{error}</p>
           <button className="min-h-[56px] w-full bg-neutral-900 text-base font-bold text-white hover:bg-primary hover:text-neutral-900">
             {t("Send on WhatsApp")}

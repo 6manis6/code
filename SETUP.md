@@ -29,13 +29,13 @@ Open `.env.local` and update:
 ```env
 MONGODB_URI=your_mongodb_connection_string_from_step_1
 IMGBB_API_KEY=your_api_key_from_step_2
-SMTP_HOST=smtp.gmail.com
+SMTP_HOST=smtp.resend.com
 SMTP_PORT=587
 SMTP_SECURE=false
-SMTP_USER=your_gmail_address@gmail.com
-SMTP_PASS=your_gmail_app_password
-CONTACT_RECEIVER_EMAIL=your_gmail_address@gmail.com
-CONTACT_FROM_EMAIL=your_gmail_address@gmail.com
+SMTP_USER=resend
+SMTP_PASS=your_resend_api_key
+CONTACT_FROM_EMAIL=orders@your-domain.com
+CONTACT_RECEIVER_EMAIL=the_inbox_for_shop_alerts@gmail.com
 ADMIN_USERNAME=admin
 ADMIN_PASSWORD=choose_a_long_password
 BONUS_SECRET=a_long_random_string
@@ -47,13 +47,15 @@ SITE_URL=https://your-domain.com
 
 The 10% signup bonus needs `BONUS_SECRET` (any long random string, never change it) and the SMTP settings. It also needs the visitor's IP from a header your host sets itself: leave `IP_HEADER` empty on Vercel; behind your own nginx set `IP_HEADER=x-real-ip`. Without these, signup says it is not available.
 
-## Step 4: Gmail App Password (for Contact Form Emails)
+## Step 4: Resend (all emails: codes, orders, contact form)
 
-1. Open your Google Account security settings
-2. Enable 2-Step Verification (required)
-3. Create an App Password for Mail
-4. Use this App Password as `SMTP_PASS` in `.env.local`
-5. Do not use your normal Gmail password in `SMTP_PASS`
+1. Sign up at [Resend](https://resend.com) and add your own domain under Domains
+2. Add the DNS records it shows where you bought the domain, and wait until it says verified
+3. Create an API key and use it as `SMTP_PASS`. `SMTP_USER` is the word `resend`
+4. `CONTACT_FROM_EMAIL` must be an address on that domain
+5. `CONTACT_RECEIVER_EMAIL` is where new orders, print requests and messages go. Any inbox works
+
+Before the domain is verified, use `CONTACT_FROM_EMAIL=onboarding@resend.dev`: it only reaches the email of your own Resend account.
 
 ## Step 5: Install and Run
 

@@ -125,6 +125,7 @@ export const NE: Record<string, string> = {
   "Reset": "पहिलेजस्तै बनाउनुहोस्",
   "Phone": "फोन",
   "Qty": "सङ्ख्या",
+  "Email (optional, for updates)": "इमेल (चाहेमा, जानकारी पाउन)",
   "Send your design file in the chat. We confirm the design and delivery charge before you pay by bank transfer.": "डिजाइनको फाइल च्याटमा पठाउनुहोस्। तपाईंले बैंक ट्रान्सफर गर्नुअघि हामी डिजाइन र डेलिभरी शुल्क पक्का गर्छौं।",
 
   // bag and checkout
@@ -168,6 +169,7 @@ export const NE: Record<string, string> = {
   // account
   "Received": "प्राप्त भयो",
   "Being made": "बन्दैछ",
+  "On the way": "बाटोमा छ",
   "Delivered": "डेलिभरी भयो",
   "Cancelled": "रद्द भयो",
   "Paid": "भुक्तानी भयो",
@@ -187,6 +189,10 @@ export const NE: Record<string, string> = {
   "Create": "बनाउनुहोस्",
   "Send code": "कोड पठाउनुहोस्",
   "Confirm": "पक्का गर्नुहोस्",
+  "Choose a new password": "नयाँ पासवर्ड राख्नुहोस्",
+  "Save password": "पासवर्ड सेभ गर्नुहोस्",
+  "Skip for now": "अहिले छोड्नुहोस्",
+  "There is no account with this email yet": "यो इमेलको खाता अझै छैन",
   "Forgot password?": "पासवर्ड बिर्सनुभयो?",
   "Back to sign in": "साइन इनमा फर्कनुहोस्",
   "My orders": "मेरा अर्डर",
@@ -234,6 +240,9 @@ export const NE: Record<string, string> = {
   "If your item arrives damaged, misprinted or different from what you ordered, message us on WhatsApp with a photo as soon as it arrives. We will replace it or refund you.": "सामान बिग्रिएको, गलत प्रिन्ट भएको वा अर्डरभन्दा फरक आएमा, पाउनेबित्तिकै फोटोसहित WhatsApp मा सन्देश पठाउनुहोस्। हामी सामान साटिदिन्छौं वा पैसा फिर्ता गर्छौं।",
   "Items made with your own design are made only for you, so we cannot take them back for a change of mind. Please check your design and size before confirming.": "तपाईंको आफ्नै डिजाइनका सामान तपाईंका लागि मात्र बनाइन्छ, त्यसैले मन बदलियो भनेर फिर्ता लिन सक्दैनौं। पक्का गर्नुअघि कृपया डिजाइन र साइज जाँच्नुहोस्।",
   "Privacy": "गोपनीयता",
+  "Cookies": "कुकी",
+  "We use cookies to keep you signed in.": "तपाईंलाई साइन इन राख्न हामी कुकी प्रयोग गर्छौं।",
+  "OK": "ठीक छ",
   "When you order we keep your name, phone number, email, address and what you bought, so we can make and deliver it. Messages from the contact form are kept so we can reply.": "अर्डर गर्दा सामान बनाउन र डेलिभरी गर्न हामी तपाईंको नाम, फोन नम्बर, इमेल, ठेगाना र किनेका सामानको विवरण राख्छौं। जवाफ दिनका लागि सम्पर्क फारमका सन्देश पनि राख्छौं।",
   "If you sign in or claim the signup discount we keep your email and a scrambled form of your internet address, to stop repeat discounts. Your bag is saved in your own browser, and a cookie keeps you signed in.": "साइन इन गर्दा वा साइन अप छुट लिँदा, एउटै छुट दोहोरिन नदिन हामी तपाईंको इमेल र पहिचान नखुल्ने गरी बदलिएको इन्टरनेट ठेगाना राख्छौं। तपाईंको झोला तपाईंकै ब्राउजरमा सेभ हुन्छ, र कुकीले तपाईंलाई साइन इन राख्छ।",
   "We use email and hosting services to run the shop. We do not sell your details. Message us to see or delete what we hold about you.": "पसल चलाउन हामी इमेल र होस्टिङ सेवा प्रयोग गर्छौं। हामी तपाईंको विवरण बेच्दैनौं। हामीसँग भएको आफ्नो विवरण हेर्न वा मेटाउन हामीलाई सन्देश पठाउनुहोस्।",

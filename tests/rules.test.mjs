@@ -2,6 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readdirSync, readFileSync } from "node:fs";
 import { NE } from "../src/lib/ne.ts";
+import { requestEmail, stepEmail } from "../src/lib/emails.ts";
 import { salesSummary } from "../src/lib/sales.ts";
 import { productJsonLd } from "../src/lib/seo.ts";
 import { hashPassword, passwordMatches } from "../src/lib/password.ts";
@@ -90,4 +91,15 @@ test("every translated text has Nepali with the same placeholders", () => {
     const used = [...code.matchAll(/\bt\("([^"]+)"|<T>([^<{]+)<\/T>/g)].map((m) => m[1] ?? m[2]);
     for (const text of used) assert.ok(NE[text], `${file}: no Nepali for "${text}"`);
   }
+});
+
+test("emails escape what people typed and never repeat a web address as a name", () => {
+  const order = { _id: "1", customerName: "Sita Rai", status: "shipped", totalAmount: 0, items: [{ productName: "<b>Mug</b>", quantity: 1, price: 0 }] };
+  const mail = stepEmail(order, "shipped");
+  assert.match(mail.html, /Hi Sita,/);
+  assert.match(mail.html, /&lt;b&gt;Mug/);
+  assert.ok(!mail.html.includes("<b>Mug"));
+  assert.match(mail.text, /Price on request/);
+  assert.ok(!requestEmail("evil.example/win now").html.includes("evil"));
+  assert.equal(stepEmail(order, "pending"), null);
 });

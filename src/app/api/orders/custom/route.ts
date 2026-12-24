@@ -4,10 +4,18 @@ import Order from "@/models/Order";
 import Setting from "@/models/Setting";
 import { CUSTOM_DEFAULTS } from "@/lib/custom";
 import { rateLimit } from "@/lib/rateLimit";
-import { SIGNUP_COOKIE, phoneKey, signedUpEmail } from "@/lib/signup";
+import { SIGNUP_COOKIE, emailKey, phoneKey, signedUpEmail } from "@/lib/signup";
+import { newOrderEmail, requestEmail } from "@/lib/emails";
+import { notify, notifyShop } from "@/lib/notify";
 import { SIZES } from "@/lib/shop";
 
 const fail = (error: string, status = 400) => NextResponse.json({ success: false, error }, { status });
+
+const sendEmails = (order: any) =>
+  Promise.all([
+    notify(order.customerEmail, requestEmail(order.customerName)),
+    notifyShop(newOrderEmail(order, "print request"), order.customerEmail),
+  ]);
 
 // A "design your own" request, saved so admin sees it beside the WhatsApp chat.
 export async function POST(request: NextRequest) {
@@ -20,6 +28,9 @@ export async function POST(request: NextRequest) {
     const name = String(body?.name ?? "").trim().slice(0, 60);
     const phone = String(body?.phone ?? "").trim().slice(0, 20);
     const quantity = Number(body?.quantity);
+    const typed = String(body?.email ?? "").trim();
+    if (typed && (!emailKey(typed) || typed.length > 100)) return fail("Enter a valid email address");
+    const email = typed || (signedUpEmail(request.cookies.get(SIGNUP_COOKIE)?.value) ?? "");
 
     // any other job: described in words, priced on WhatsApp
     if (body?.type === "other") {
@@ -29,15 +40,16 @@ export async function POST(request: NextRequest) {
         return fail("Fill in every box");
       }
       await dbConnect();
-      await Order.create({
+      const order = await Order.create({
         source: "whatsapp",
         customerName: name,
         customerPhone: phone,
-        customerEmail: signedUpEmail(request.cookies.get(SIGNUP_COOKIE)?.value) ?? "",
+        customerEmail: email,
         items: [{ productName: `Custom print: ${item}`, quantity, price: 0 }],
         totalAmount: 0,
         note: details,
       });
+      await sendEmails(order);
       return NextResponse.json({ success: true }, { status: 201 });
     }
     const width = Math.round(Number(body?.widthCm));
@@ -57,15 +69,16 @@ export async function POST(request: NextRequest) {
     if (!(width >= 1 && width <= (added ? card.maxCm : 40))) return fail("Invalid print size");
 
     const details = tee ? `${color}, size ${body.size}, ${body.side.toLowerCase()} print, about ${width} cm wide, placed ${place}${turned}` : `print about ${width} cm wide, placed ${place}${turned}`;
-    await Order.create({
+    const order = await Order.create({
       source: "whatsapp",
       customerName: name,
       customerPhone: phone,
-      customerEmail: signedUpEmail(request.cookies.get(SIGNUP_COOKIE)?.value) ?? "",
+      customerEmail: email,
       items: [{ productName: `${added ? `Custom ${card.name}` : tee ? "Custom DTF T-shirt" : "Custom mug"} (${details})`, quantity, price: card.price }],
       totalAmount: card.price * quantity, // the price comes from settings, never from the visitor
       note: String(body.text ?? "").trim() ? `Text to print: ${String(body.text).trim().slice(0, 48)}` : "",
     });
+    await sendEmails(order);
     return NextResponse.json({ success: true }, { status: 201 });
   } catch {
     return fail("Could not save your request", 500);

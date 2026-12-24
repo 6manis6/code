@@ -1,8 +1,9 @@
 import { randomInt } from "crypto";
 import { NextRequest, NextResponse } from "next/server";
-import nodemailer from "nodemailer";
 import dbConnect from "@/lib/mongodb";
 import SignupCode from "@/models/SignupCode";
+import { codeEmail } from "@/lib/emails";
+import { mailReady, sendMail } from "@/lib/notify";
 import { SIGNUP_COOKIE, SIGNUP_DAYS, bonusEnabled, clientIp, emailKey, hash, signedUpEmail, signupToken } from "@/lib/signup";
 
 const fail = (error: string, status: number) =>
@@ -20,8 +21,7 @@ export async function POST(request: NextRequest) {
     if (!email) return fail("Enter a valid email address", 400);
 
     const address = clientIp(request.headers);
-    const { SMTP_USER, SMTP_PASS } = process.env;
-    if (!bonusEnabled() || !address || !SMTP_USER || !SMTP_PASS) {
+    if (!bonusEnabled() || !address || !mailReady()) {
       return fail("Signup is not available right now", 503);
     }
     const ip = hash(`ip:${address}`);
@@ -71,19 +71,7 @@ export async function POST(request: NextRequest) {
       return fail("Wait a minute before asking for another code", 429);
     }
 
-    await nodemailer
-      .createTransport({
-        host: process.env.SMTP_HOST || "smtp.gmail.com",
-        port: Number(process.env.SMTP_PORT || 587),
-        secure: process.env.SMTP_SECURE === "true",
-        auth: { user: SMTP_USER, pass: SMTP_PASS },
-      })
-      .sendMail({
-        from: `Kurama Collections <${process.env.CONTACT_FROM_EMAIL || SMTP_USER}>`,
-        to: String(body.email).trim(),
-        subject: "Your Kurama signup code",
-        text: `Your code is ${code}. It works for 10 minutes.`,
-      });
+    await sendMail(String(body.email).trim(), codeEmail(code));
 
     return NextResponse.json({ success: true });
   } catch (error) {

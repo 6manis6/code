@@ -9,7 +9,8 @@ import { customerWhatsApp, money } from "@/lib/shop";
 import { FiPlus, FiTrash2 } from "react-icons/fi";
 import Link from "next/link";
 
-const STATUS_OPTIONS = ["pending", "processing", "completed", "cancelled"];
+const STATUS_OPTIONS = ["pending", "processing", "shipped", "completed", "cancelled"];
+const label = (status: string) => (status === "shipped" ? "on the way" : status);
 
 export default function AdminOrders() {
   const router = useRouter();
@@ -86,7 +87,7 @@ export default function AdminOrders() {
             aria-pressed={filter === s}
             className="-mb-px border-b-2 border-transparent pb-2 capitalize text-neutral-500 aria-pressed:border-neutral-900 aria-pressed:font-semibold aria-pressed:text-neutral-900"
           >
-            {s} ({s === "all" ? orders.length : orders.filter((o) => o.status === s).length})
+            {label(s)} ({s === "all" ? orders.length : orders.filter((o) => o.status === s).length})
           </button>
         ))}
       </div>
@@ -139,7 +140,7 @@ export default function AdminOrders() {
               >
                 {STATUS_OPTIONS.map((s) => (
                   <option key={s} value={s}>
-                    {s}
+                    {label(s)}
                   </option>
                 ))}
               </select>

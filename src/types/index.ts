@@ -29,7 +29,7 @@ export interface Order {
   chowk: string;
   items: OrderItem[];
   totalAmount: number;
-  status: "pending" | "processing" | "completed" | "cancelled";
+  status: "pending" | "processing" | "shipped" | "completed" | "cancelled";
   createdAt: Date;
 }
 

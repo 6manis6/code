@@ -84,6 +84,7 @@ function DesignForm() {
   };
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
+  const [email, setEmail] = useState("");
   // shortcut: estimated from the preview's proportions; measure a real print and adjust the factor
   const widthCm = id ? Math.max(1, Math.round((scale / maxScale) * (card?.maxCm ?? 1))) : Math.round(scale * (tee ? 0.65 : 1 / 6));
   const [error, setError] = useState("");
@@ -104,6 +105,7 @@ function DesignForm() {
     if (tee && !size) return setError("Choose a size.");
     if (!art.url && !text.trim()) return setError("Upload a design or type a message.");
     if (!name.trim() || phone.replace(/\D/g, "").length < 7) return setError("Add your name and phone number.");
+    if (email.trim() && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) return setError("Enter a valid email address");
     setError("");
     // opened before saving, or the browser blocks it as a popup
     window.open(
@@ -118,7 +120,7 @@ function DesignForm() {
       "_blank",
       "noopener",
     );
-    const request = { type: id ? "card" : tee ? "tee" : "mug", cardId: id, name, phone, color, side, size, widthCm, place, turn, quantity, text };
+    const request = { type: id ? "card" : tee ? "tee" : "mug", cardId: id, name, phone, email, color, side, size, widthCm, place, turn, quantity, text };
     fetch("/api/orders/custom", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(request), keepalive: true })
       .then((res) => res.ok || Promise.reject())
       .catch(() => setError("We could not save your request. Please send the WhatsApp message so we have it."));
@@ -280,6 +282,10 @@ function DesignForm() {
           </label>
         </div>
 
+        <label className="text-sm font-semibold">
+          {t("Email (optional, for updates)")}
+          <input type="email" autoComplete="email" maxLength={100} value={email} onChange={(e) => setEmail(e.target.value)} className="mt-1 block h-11 w-full border border-neutral-300 px-3 font-normal" />
+        </label>
         <p role="alert" className="text-sm text-red-700 empty:hidden">{t(error)}</p>
         <button onClick={order} disabled={!enabled} className="disabled:opacity-40 min-h-[56px] bg-neutral-900 font-bold text-white hover:bg-primary hover:text-neutral-900">
           {t("Order on WhatsApp")}

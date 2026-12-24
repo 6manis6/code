@@ -1,32 +1,48 @@
-// Server only: tells the customer by email that their order moved on.
+// Server only: sends the emails in emails.ts through any SMTP service (Resend, Gmail).
 import nodemailer from "nodemailer";
+import type { Mail } from "./emails";
 
-export const STATUS_MESSAGES: Record<string, string> = {
-  processing: "We are making your order now.",
-  completed: "Your order is marked as delivered. Thank you!",
-  cancelled: "Your order has been cancelled. Message us on WhatsApp if this is unexpected.",
-};
+// Resend's login name is "resend", so the login is only an address when it looks like one.
+function settings() {
+  const { SMTP_USER: user, SMTP_PASS: pass, CONTACT_FROM_EMAIL, CONTACT_RECEIVER_EMAIL } = process.env;
+  const login = user?.includes("@") ? user : undefined;
+  return { user, pass, from: CONTACT_FROM_EMAIL || login, shop: CONTACT_RECEIVER_EMAIL || login };
+}
 
-// Never throws: a failed email must not fail the admin's update.
-export async function notifyStatus(order: { customerEmail?: string; customerName: string; status: string; _id: unknown }) {
-  const { SMTP_USER, SMTP_PASS } = process.env;
-  const message = STATUS_MESSAGES[order.status];
-  if (!message || !order.customerEmail || !SMTP_USER || !SMTP_PASS) return;
+export function mailReady() {
+  const { user, pass, from } = settings();
+  return Boolean(user && pass && from);
+}
+
+// Throws if it cannot be sent. Replies reach the shop unless replyTo says otherwise.
+export async function sendMail(to: string, mail: Mail, replyTo?: string) {
+  const { user, pass, from, shop } = settings();
+  await nodemailer
+    .createTransport({
+      host: process.env.SMTP_HOST || "smtp.gmail.com",
+      port: Number(process.env.SMTP_PORT || 587),
+      secure: process.env.SMTP_SECURE === "true",
+      auth: { user, pass },
+      // the defaults are minutes long, and a customer may be waiting on this
+      connectionTimeout: 10_000,
+      greetingTimeout: 10_000,
+      socketTimeout: 15_000,
+    })
+    .sendMail({ from: `Kurama Collections <${from}>`, to, replyTo: replyTo || shop, ...mail });
+}
+
+// Never throws: a failed email must not fail the order or the admin's update.
+export async function notify(to: string | undefined, mail: Mail | null, replyTo?: string) {
+  if (!to || !mail || !mailReady()) return;
   try {
-    await nodemailer
-      .createTransport({
-        host: process.env.SMTP_HOST || "smtp.gmail.com",
-        port: Number(process.env.SMTP_PORT || 587),
-        secure: process.env.SMTP_SECURE === "true",
-        auth: { user: SMTP_USER, pass: SMTP_PASS },
-      })
-      .sendMail({
-        from: `Kurama Collections <${process.env.CONTACT_FROM_EMAIL || SMTP_USER}>`,
-        to: order.customerEmail,
-        subject: "Your Kurama order",
-        text: `Hi ${order.customerName},\n\n${message}\n\nOrder ID: ${order._id}`,
-      });
+    await sendMail(to, mail, replyTo);
   } catch (error) {
-    console.error("Status email failed:", error);
+    console.error(`Email "${mail.subject}" failed:`, error);
   }
+}
+
+export async function notifyShop(mail: Mail, replyTo?: string) {
+  const { shop } = settings();
+  if (!shop) return console.error("Set CONTACT_RECEIVER_EMAIL to get shop emails");
+  await notify(shop, mail, replyTo);
 }

@@ -1,18 +1,10 @@
 import { NextRequest, NextResponse } from "next/server";
-import nodemailer from "nodemailer";
 import dbConnect from "@/lib/mongodb";
 import Contact from "@/models/Contact";
 import { emailKey } from "@/lib/signup";
 import { rateLimit } from "@/lib/rateLimit";
-
-function escapeHtml(input: string) {
-  return input
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;")
-    .replace(/\"/g, "&quot;")
-    .replace(/'/g, "&#039;");
-}
+import { contactEmail } from "@/lib/emails";
+import { notifyShop } from "@/lib/notify";
 
 export async function GET() {
   try {
@@ -55,40 +47,7 @@ export async function POST(request: NextRequest) {
 
     const contact = await Contact.create({ name, email, message });
 
-    const smtpHost = process.env.SMTP_HOST || "smtp.gmail.com";
-    const smtpPort = Number(process.env.SMTP_PORT || 587);
-    const smtpSecure = process.env.SMTP_SECURE === "true";
-    const smtpUser = process.env.SMTP_USER;
-    const smtpPass = process.env.SMTP_PASS;
-    const toEmail = process.env.CONTACT_RECEIVER_EMAIL || smtpUser;
-    const fromEmail = process.env.CONTACT_FROM_EMAIL || smtpUser;
-
-    if (smtpUser && smtpPass && toEmail && fromEmail) {
-      const transporter = nodemailer.createTransport({
-        host: smtpHost,
-        port: smtpPort,
-        secure: smtpSecure,
-        auth: {
-          user: smtpUser,
-          pass: smtpPass,
-        },
-      });
-
-      await transporter.sendMail({
-        from: `Kurama Contact <${fromEmail}>`,
-        to: toEmail,
-        replyTo: email,
-        subject: `New Contact Message from ${name}`,
-        text: `You received a new contact message.\n\nName: ${name}\nEmail: ${email}\n\nMessage:\n${message}`,
-        html: `
-          <h2>New Contact Message</h2>
-          <p><strong>Name:</strong> ${escapeHtml(name)}</p>
-          <p><strong>Email:</strong> ${escapeHtml(email)}</p>
-          <p><strong>Message:</strong></p>
-          <p>${escapeHtml(message).replace(/\n/g, "<br />")}</p>
-        `,
-      }).catch((error) => console.error("Contact email failed:", error)); // the message is already saved
-    }
+    await notifyShop(contactEmail(name, email, message), email); // the message is already saved
 
     return NextResponse.json({ success: true, data: contact }, { status: 201 });
   } catch {

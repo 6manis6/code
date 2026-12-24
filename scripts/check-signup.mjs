@@ -6,15 +6,17 @@ import assert from "node:assert/strict";
 import net from "node:net";
 
 const BASE = process.env.BASE || "http://localhost:3000";
-let mail = "";
+const sent = []; // every email, whole
+const subjects = () => sent.splice(0).map((m) => m.match(/^Subject: (.*)$/m)[1].trim()).sort();
 const smtp = net.createServer((socket) => {
   let data = false;
+  let mail = "";
   socket.write("220 check\r\n");
   socket.on("data", (chunk) => {
     const text = chunk.toString();
     if (data) {
       mail += text;
-      if (mail.endsWith("\r\n.\r\n")) { data = false; socket.write("250 ok\r\n"); }
+      if (mail.endsWith("\r\n.\r\n")) { data = false; sent.push(mail); mail = ""; socket.write("250 ok\r\n"); }
     } else if (/^EHLO/i.test(text)) socket.write("250-check\r\n250 AUTH PLAIN LOGIN\r\n");
     else if (/^AUTH/i.test(text)) socket.write("235 ok\r\n");
     else if (/^DATA/i.test(text)) { data = true; socket.write("354 go\r\n"); }
@@ -34,9 +36,9 @@ async function call(path, { method = "POST", body, ip, cookie } = {}) {
 }
 
 async function signUp(email, ip) {
-  mail = "";
+  sent.length = 0;
   assert.equal((await call("/api/signup", { body: { email }, ip })).status, 200, `code for ${email}`);
-  const code = mail.match(/Your code is (\d{6})/)[1];
+  const code = sent.pop().match(/Your code is (\d{6})/)[1];
   const wrong = code === "000000" ? "111111" : "000000";
   assert.equal((await call("/api/signup", { body: { email, code: wrong }, ip })).status, 400);
   const res = await call("/api/signup", { body: { email, code }, ip });
@@ -101,6 +103,12 @@ assert.equal((await patch(held._id, { status: "nonsense" })).status, 400);
 await call(`/api/orders/${held._id}`, { method: "DELETE", cookie: admin });
 assert.equal(await stock(), before, "delete returns");
 
+// a photo address that is not a link cannot fail the order, and both emails still go
+await call(`/api/products/${product._id}`, { method: "PUT", cookie: admin, body: { image: "http://" } });
+sent.length = 0;
+await order(`k${run}@x.co`, phone(7), ip(7));
+assert.deepEqual(subjects(), ["New order from Check", "We got your order"]);
+
 // colours: saved with the product, required when ordering, written on the order with its photo
 const tee = (await call("/api/products", { cookie: admin, body: { name: "Check tee", description: "x", price: 500, originalPrice: 600, image: "/kc.png", category: "clothing", stock: 5, images: ["/a.jpg"], colors: [{ name: "Red", images: ["/red.jpg"] }] } })).data;
 const colored = (color) => call("/api/orders", { ip: ip(10), body: { customerName: "Check", customerEmail: `i${run}@x.co`, customerPhone: phone(9), district: "Jhapa", city: "Birtamod", wardNumber: "1", chowk: "x", payment: "Bank transfer", items: [{ productId: tee._id, size: "M", color, quantity: 1 }] } });
@@ -157,9 +165,12 @@ const review = (cookie) => call("/api/reviews", { cookie, body: { productId: pro
 const listed = async () => (await call(`/api/reviews?product=${product._id}`, { method: "GET" })).data;
 assert.equal((await review()).status, 401);
 assert.equal((await review(first)).status, 403, "not delivered yet");
-mail = "";
+// one email for each step, and none for a second click
+sent.length = 0;
+for (const step of [{ paid: true }, { paid: true }, { status: "processing" }, { status: "shipped" }, { status: "shipped" }]) await patch(both[0]._id, step);
+assert.deepEqual(subjects(), ["We are making your order", "We received your payment", "Your order is on the way"]);
 await patch(both[0]._id, { status: "completed" });
-assert.match(mail, /marked as delivered/);
+assert.deepEqual(subjects(), ["Your order was delivered"]);
 assert.equal((await review(first)).status, 201);
 assert.equal((await review(first)).status, 409);
 assert.deepEqual(await listed(), []);
@@ -174,12 +185,22 @@ const account = { firstName: "Sita", lastName: "Rai", password: "long-password" 
 assert.equal((await call("/api/account", { body: account })).status, 401, "unconfirmed email");
 const sita = await signUp(`sita${run}@x.co`, ip(11));
 assert.equal((await call("/api/account", { cookie: sita, body: { ...account, password: "short" } })).status, 400);
+assert.equal((await call("/api/account", { cookie: sita, body: { newPassword: "long-password" } })).status, 404, "no account yet");
+sent.length = 0;
 assert.equal((await call("/api/account", { cookie: sita, body: account })).status, 200);
+assert.equal((await call("/api/account", { cookie: sita, body: account })).status, 200);
+assert.deepEqual(subjects(), ["Welcome to Kurama"], "welcomed once");
 const login = (password) => call("/api/account/login", { ip: ip(11), body: { email: `sita${run}@x.co`, password } });
 assert.equal((await login("not-it-at-all")).status, 401);
 const signedIn = await login("long-password");
 assert.equal(signedIn.status, 200);
 assert.equal((await call("/api/my-orders", { method: "GET", cookie: signedIn.cookie })).status, 200);
+
+assert.equal((await call("/api/account", { body: { newPassword: "another-password" } })).status, 401);
+assert.equal((await call("/api/account", { cookie: sita, body: { newPassword: "short" } })).status, 400);
+assert.equal((await call("/api/account", { cookie: sita, body: { newPassword: "another-password" } })).status, 200);
+assert.equal((await login("long-password")).status, 401, "old password");
+assert.equal((await login("another-password")).status, 200);
 
 // design your own: saved for admin with its size, priced by the server, no stock touched
 const design = { type: "tee", name: "Hari", phone: "9800000123", color: "Black", side: "Back", size: "L", widthCm: 25, place: "upper left", turn: 15, quantity: 2, price: 1 };
@@ -194,7 +215,12 @@ assert.equal((await patch(designed._id, { status: "pending" })).status, 200);
 // print anything: saved for admin with the words the customer typed
 const job = { type: "other", item: "Sticker", text: "round, 5 cm", quantity: 500, name: "Maya", phone: "9800000456" };
 assert.equal((await call("/api/orders/custom", { ip: ip(13), body: { ...job, text: "" } })).status, 400);
+assert.equal((await call("/api/orders/custom", { ip: ip(13), body: { ...job, email: "a@x.co,b@x.co" } })).status, 400);
+sent.length = 0;
 assert.equal((await call("/api/orders/custom", { ip: ip(13), body: job })).status, 201);
+assert.deepEqual(subjects(), ["New print request from Maya"], "no email given, so only the shop hears");
+assert.equal((await call("/api/orders/custom", { ip: ip(13), body: { ...job, email: `maya${run}@x.co` } })).status, 201);
+assert.deepEqual(subjects(), ["New print request from Maya", "We got your print request"]);
 
 // a card admin adds: customers design on it, priced from the card
 const hoodie = { id: "hoodie1", name: "Hoodie", image: "", price: 1500, maxCm: 30, info: "Fleece", enabled: true };
@@ -209,4 +235,4 @@ assert.equal((await call("/api/orders", { method: "GET", cookie: admin })).data.
 assert.equal((await call("/api/signup", { body: { email: `g${run}@x.co` }, ip: ip(8) })).status, 429);
 
 smtp.close();
-console.log("admin lock, signup bonus, stock, colours, my orders, WhatsApp sales, settings, reviews and status email: all checks passed");
+console.log("admin lock, signup bonus, stock, colours, my orders, WhatsApp sales, settings, reviews and emails: all checks passed");

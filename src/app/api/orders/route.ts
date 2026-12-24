@@ -1,10 +1,11 @@
 import { NextRequest, NextResponse } from "next/server";
-import nodemailer from "nodemailer";
 import dbConnect from "@/lib/mongodb";
 import Order from "@/models/Order";
 import Product from "@/models/Product";
 import Bonus from "@/models/Bonus";
 import { rateLimit } from "@/lib/rateLimit";
+import { newOrderEmail, receivedEmail } from "@/lib/emails";
+import { notify, notifyShop } from "@/lib/notify";
 import { returnStock, takeStock } from "@/lib/stock";
 import { MAX_UNITS, PAYMENTS, SIZES, options, photosFor } from "@/lib/shop";
 import { BONUS_RATE, SIGNUP_COOKIE, earlierOrderFilter, emailKey, phoneKey, signedUpEmail } from "@/lib/signup";
@@ -16,19 +17,6 @@ type IncomingOrderItem = {
   quantity?: number;
   price?: number;
 };
-
-function escapeHtml(input: string) {
-  return input
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;")
-    .replace(/\"/g, "&quot;")
-    .replace(/'/g, "&#039;");
-}
-
-function formatCurrency(amount: number) {
-  return `NPR ${amount.toLocaleString("en-IN")}`;
-}
 
 // Takes the one bonus for this email and phone, or returns null if either may not have it.
 async function claimBonus(request: NextRequest, customerEmail: string, customerPhone: string) {
@@ -261,81 +249,10 @@ export async function POST(request: NextRequest) {
       throw error;
     });
 
-    const smtpHost = process.env.SMTP_HOST || "smtp.gmail.com";
-    const smtpPort = Number(process.env.SMTP_PORT || 587);
-    const smtpSecure = process.env.SMTP_SECURE === "true";
-    const smtpUser = process.env.SMTP_USER;
-    const smtpPass = process.env.SMTP_PASS;
-    const adminEmail = process.env.CONTACT_RECEIVER_EMAIL || smtpUser;
-    const fromEmail = process.env.CONTACT_FROM_EMAIL || smtpUser;
-
-    if (smtpUser && smtpPass && adminEmail && fromEmail) {
-      const transporter = nodemailer.createTransport({
-        host: smtpHost,
-        port: smtpPort,
-        secure: smtpSecure,
-        auth: {
-          user: smtpUser,
-          pass: smtpPass,
-        },
-      });
-
-      const orderItemsText = orderItems
-        .map(
-          (item: any) =>
-            `- ${item.productName} x ${item.quantity} = ${formatCurrency(Number(item.price) * Number(item.quantity))}`,
-        )
-        .join("\n");
-
-      const orderItemsHtml = orderItems
-        .map(
-          (item: any) =>
-            `<li>${escapeHtml(item.productName)} x ${item.quantity} = ${escapeHtml(formatCurrency(Number(item.price) * Number(item.quantity)))}</li>`,
-        )
-        .join("");
-
-      await Promise.all([
-        transporter.sendMail({
-          from: `Kurama Orders <${fromEmail}>`,
-          to: customerEmail,
-          subject: "Order Confirmation - Kurama Collections",
-          text: `Hi ${customerName},\n\nThank you for your order.\n\nOrder ID: ${order._id}\nDelivery Address: ${chowk}, Ward ${wardNumber}, ${city}, ${district}\n\nItems:\n${orderItemsText}\n\n${discount ? `10% signup discount: -${formatCurrency(discount)}\n` : ""}Total before delivery: ${formatCurrency(totalAmount)}\nPayment: ${payment}\n\nWe will contact you soon.`,
-          html: `
-            <h2>Thank you for your order!</h2>
-            <p>Hi ${escapeHtml(customerName)},</p>
-            <p>Your order has been placed successfully.</p>
-            <p><strong>Order ID:</strong> ${escapeHtml(String(order._id))}</p>
-            <p><strong>Delivery Address:</strong> ${escapeHtml(chowk)}, Ward ${escapeHtml(wardNumber)}, ${escapeHtml(city)}, ${escapeHtml(district)}</p>
-            <p><strong>Items:</strong></p>
-            <ul>${orderItemsHtml}</ul>
-            ${discount ? `<p><strong>10% signup discount:</strong> -${escapeHtml(formatCurrency(discount))}</p>` : ""}
-            <p><strong>Total before delivery:</strong> ${escapeHtml(formatCurrency(totalAmount))}</p>
-            <p><strong>Payment:</strong> ${escapeHtml(payment)}</p>
-            <p>We will contact you soon.</p>
-          `,
-        }),
-        transporter.sendMail({
-          from: `Kurama Orders <${fromEmail}>`,
-          to: adminEmail,
-          replyTo: customerEmail,
-          subject: `New Order from ${customerName}`,
-          text: `New order received.\n\nOrder ID: ${order._id}\nName: ${customerName}\nPhone: ${customerPhone}\nEmail: ${customerEmail}\nAddress: ${chowk}, Ward ${wardNumber}, ${city}, ${district}\n\nItems:\n${orderItemsText}\n\n${discount ? `10% signup discount: -${formatCurrency(discount)}\n` : ""}Total before delivery: ${formatCurrency(totalAmount)}\nPayment: ${payment}`,
-          html: `
-            <h2>New Order Received</h2>
-            <p><strong>Order ID:</strong> ${escapeHtml(String(order._id))}</p>
-            <p><strong>Name:</strong> ${escapeHtml(customerName)}</p>
-            <p><strong>Phone:</strong> ${escapeHtml(customerPhone)}</p>
-            <p><strong>Email:</strong> ${escapeHtml(customerEmail)}</p>
-            <p><strong>Address:</strong> ${escapeHtml(chowk)}, Ward ${escapeHtml(wardNumber)}, ${escapeHtml(city)}, ${escapeHtml(district)}</p>
-            <p><strong>Items:</strong></p>
-            <ul>${orderItemsHtml}</ul>
-            ${discount ? `<p><strong>10% signup discount:</strong> -${escapeHtml(formatCurrency(discount))}</p>` : ""}
-            <p><strong>Total before delivery:</strong> ${escapeHtml(formatCurrency(totalAmount))}</p>
-            <p><strong>Payment:</strong> ${escapeHtml(payment)}</p>
-          `,
-        }),
-      ]).catch((error) => console.error("Order email failed:", error));
-    }
+    await Promise.all([
+      notify(customerEmail, receivedEmail(order)),
+      notifyShop(newOrderEmail(order, "order"), customerEmail),
+    ]);
 
     return NextResponse.json({ success: true, data: order }, { status: 201 });
   } catch {

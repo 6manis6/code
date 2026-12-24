@@ -9,15 +9,15 @@ import Footer from "@/components/Footer";
 import { money } from "@/lib/shop";
 import { useLang } from "@/contexts/LanguageContext";
 
-const STATUS: Record<string, string> = { pending: "Received", processing: "Being made", completed: "Delivered", cancelled: "Cancelled" };
+const STATUS: Record<string, string> = { pending: "Received", processing: "Being made", shipped: "On the way", completed: "Delivered", cancelled: "Cancelled" };
 
 export default function Account() {
   const { t } = useLang();
   const [state, setState] = useState<"loading" | "out" | "in">("loading");
   const [orders, setOrders] = useState<any[]>([]);
   const [form, setForm] = useState({ firstName: "", lastName: "", email: "", password: "" });
-  // signin: password. create: the four fields. forgot: email only. code: confirm the email.
-  const [mode, setMode] = useState<"signin" | "create" | "forgot" | "code">("signin");
+  // signin: password. create: the four fields. forgot: email only. code: confirm the email. password: a new one, after forgot.
+  const [mode, setMode] = useState<"signin" | "create" | "forgot" | "code" | "password">("signin");
   const [creating, setCreating] = useState(false);
   const [code, setCode] = useState("");
   const [error, setError] = useState("");
@@ -59,6 +59,13 @@ export default function Account() {
       } else if (mode === "code") {
         await axios.post("/api/signup", { email, code });
         if (creating) await axios.post("/api/account", form);
+        else {
+          setForm({ ...form, password: "" });
+          return go("password"); // signed in already; the new password is optional
+        }
+        await load();
+      } else if (mode === "password") {
+        await axios.post("/api/account", { newPassword: form.password });
         await load();
       } else {
         await axios.post("/api/signup", { email });
@@ -88,7 +95,7 @@ export default function Account() {
         type={type}
         autoComplete={autoComplete}
         maxLength={name === "email" || name === "password" ? 200 : 40}
-        minLength={name === "password" && mode === "create" ? 8 : undefined}
+        minLength={name === "password" && mode !== "signin" ? 8 : undefined}
         value={form[name]}
         onChange={(e) => setForm({ ...form, [name]: e.target.value })}
         className="mt-1 h-12 w-full border border-neutral-900 px-4"
@@ -105,7 +112,7 @@ export default function Account() {
         ) : state === "out" ? (
           <form onSubmit={submit} className="mx-auto max-w-sm space-y-5">
             <h1 className="text-center text-3xl font-bold">
-              {t(mode === "create" ? "Create Account" : mode === "forgot" ? "Sign in with a code" : mode === "code" ? "Check your email" : "Sign In")}
+              {t(mode === "create" ? "Create Account" : mode === "forgot" ? "Sign in with a code" : mode === "code" ? "Check your email" : mode === "password" ? "Choose a new password" : "Sign In")}
             </h1>
             {mode === "create" && (
               <>
@@ -113,9 +120,9 @@ export default function Account() {
                 {field("lastName", "Last Name", "text", "family-name")}
               </>
             )}
-            {mode !== "code" && field("email", "Email", "email", "email")}
-            {(mode === "signin" || mode === "create") &&
-              field("password", "Password", "password", mode === "create" ? "new-password" : "current-password")}
+            {mode !== "code" && mode !== "password" && field("email", "Email", "email", "email")}
+            {(mode === "signin" || mode === "create" || mode === "password") &&
+              field("password", "Password", "password", mode === "signin" ? "current-password" : "new-password")}
             {mode === "code" && (
               <label className="block">
                 {t("Enter the 6-digit code we sent to {email}", { email })}
@@ -124,7 +131,7 @@ export default function Account() {
             )}
             <p role="alert" className="text-sm text-red-700 empty:hidden">{t(error)}</p>
             <button disabled={busy} className="h-12 w-full bg-neutral-900 text-sm uppercase tracking-widest text-white disabled:opacity-50">
-              {t(busy ? "Please wait…" : mode === "create" ? "Create" : mode === "forgot" ? "Send code" : mode === "code" ? "Confirm" : "Sign in")}
+              {t(busy ? "Please wait…" : mode === "create" ? "Create" : mode === "forgot" ? "Send code" : mode === "code" ? "Confirm" : mode === "password" ? "Save password" : "Sign in")}
             </button>
             <div className="flex flex-wrap justify-between gap-3 text-sm underline">
               {mode === "signin" ? (
@@ -132,6 +139,8 @@ export default function Account() {
                   <button type="button" onClick={() => go("create")}>{t("Create account")}</button>
                   <button type="button" onClick={() => go("forgot")}>{t("Forgot password?")}</button>
                 </>
+              ) : mode === "password" ? (
+                <button type="button" onClick={load}>{t("Skip for now")}</button>
               ) : (
                 <button type="button" onClick={() => go("signin")}>{t("Back to sign in")}</button>
               )}

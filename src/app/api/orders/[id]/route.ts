@@ -2,7 +2,8 @@ import { NextRequest, NextResponse } from "next/server";
 import dbConnect from "@/lib/mongodb";
 import Order from "@/models/Order";
 import { returnStock, takeStock } from "@/lib/stock";
-import { notifyStatus } from "@/lib/notify";
+import { stepEmail } from "@/lib/emails";
+import { notify } from "@/lib/notify";
 
 export async function DELETE(
   _request: NextRequest,
@@ -80,7 +81,8 @@ export async function PATCH(
     const order = before && (await Order.findById(id));
 
     if (!order) return fail("Order not found", 404);
-    if (order.status !== before.status) await notifyStatus(order);
+    if (order.paid && !before.paid && order.status !== "cancelled") await notify(order.customerEmail, stepEmail(order, "paid"));
+    if (order.status !== before.status) await notify(order.customerEmail, stepEmail(order, order.status));
     return NextResponse.json({ success: true, data: order });
   } catch {
     return fail("Failed to update order", 500);

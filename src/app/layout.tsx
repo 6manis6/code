@@ -3,6 +3,7 @@ import "./globals.css";
 import { Toaster } from "react-hot-toast";
 import { CartProvider } from "@/contexts/CartContext";
 import SignupPopup from "@/components/SignupPopup";
+import CookieNotice from "@/components/CookieNotice";
 import WhatsAppChat from "@/components/WhatsAppChat";
 import { SITE_URL } from "@/lib/seo";
 import { LanguageProvider } from "@/contexts/LanguageContext";
@@ -41,6 +42,7 @@ export default function RootLayout({
             {children}
             <SignupPopup />
             <WhatsAppChat />
+            <CookieNotice />
             <Toaster position="top-center" />
           </CartProvider>
         </LanguageProvider>
